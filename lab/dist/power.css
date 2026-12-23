@@ -1,0 +1,534 @@
+/* ============================================================================
+   🏆 POWER RANKINGS LAB — power.css
+   ----------------------------------------------------------------------------
+   Rides the app's own token layer. power.html sets BOTH data-palette and
+   data-theme before first paint, so every var below resolves in Champagne and
+   Onyx alike and this page looks like the app in either.
+
+   ⚠️ EVERY COLOUR HERE IS A TOKEN — no hex. A hardcoded colour is wrong in one
+   of the two palettes (CLAUDE.md, Files → styles.css). Two token rules that
+   bite specifically here:
+     · An accent fill takes `--on-ac` (dark ink). White on gold is ~1.9:1.
+     · Good/bad is `--pos`/`--neg`, never `--accent` — the accent is brand and
+       heat only, which is the whole v189 lesson.
+
+   ⚠️ Every input is 16px+ and `touch-action: manipulation` — under 16px iOS
+   Safari zooms the viewport on focus and never zooms back (the wk v3 lesson),
+   and the rank pickers get tapped in a rhythm, which reads as double-tap zoom.
+   Keep both if you add a control.
+   ========================================================================== */
+
+body.pr-page {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Archivo, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+.pr-page button, .pr-page input, .pr-page select, .pr-page textarea,
+.pr-page label, .pr-page summary, .pr-page a { touch-action: manipulation; }
+
+/* ------------------------------------------------------------------ chrome */
+/* 🚨 THE HEADER WRAPS TO A SECOND ROW; IT NEVER BREAKS A WORD (v32).
+   v25 added `min-width: 0` + `overflow-wrap: anywhere` here to stop the brand
+   riding over its own buttons once 🔒 Lock became a third child. It stopped
+   the overlap and bought a worse fault: `min-width: 0` lets a flex item shrink
+   BELOW its longest word, and `anywhere` then breaks inside that word rather
+   than overflow. Measured against the real files — 390px: **POWER / RANKI /
+   NGS**, a 113px header; 360px: five lines; **320px: one letter per line and a
+   438px-tall sticky header.** The owner sent a screenshot of the 390px case.
+   ⚠️ **`overflow-wrap: break-word` alone does NOT fix it** — it was measured
+   and it is byte-identical to `anywhere` here, because while the item may
+   shrink to nothing the word cannot fit on a line of its own either way. The
+   squeeze is the bug; the wrap mode only decides how it is spelled.
+   So the item keeps its min-content floor (the width of "Rankings") and
+   `flex-wrap` absorbs what no longer fits by dropping the buttons to their own
+   row — which is the v25 protection by a mechanism that cannot shatter a word.
+   `break-word` stays as the last resort for a word wider than the screen.
+   Verified at 320 / 360 / 390 / 430px: the brand reads "Power Rankings" on one
+   line at every width, with no horizontal overflow. */
+.pr-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 5;
+}
+.pr-brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.pr-shield { font-size: 26px; }
+.pr-top h1 {
+  margin: 0; font-size: 19px; letter-spacing: 1.2px; text-transform: uppercase;
+  font-weight: 900; line-height: 1.05; color: var(--text);
+  overflow-wrap: break-word;
+}
+.pr-top h1 small {
+  display: block; font-size: 10px; letter-spacing: 3px; margin-top: 3px;
+  color: var(--accent); font-weight: 700;
+}
+.pr-back {
+  color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700;
+  display: inline-flex; align-items: center; min-height: 38px;
+  border: 1px solid var(--line); padding: 0 12px; border-radius: 999px; white-space: nowrap;
+}
+.pr-back:hover { background: var(--card-2); color: var(--text); }
+.pr-main { max-width: 760px; margin: 0 auto; padding: 16px 16px 80px; }
+
+/* ------------------------------------------------------------------- cards */
+.pr-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.pr-head h2 { margin: 2px 0 8px; font-size: 24px; font-weight: 900; letter-spacing: -.3px; }
+.pr-week {
+  display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--on-ac);
+  background: var(--grad); padding: 5px 11px; border-radius: 999px;
+}
+.pr-sub { margin: 0 0 8px; font-size: 14px; line-height: 1.55; color: var(--text); }
+.pr-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.pr-note a { color: var(--accent); }
+.pr-warn {
+  margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text);
+  border-left: 3px solid var(--neg2); padding: 8px 10px; background: var(--card-2);
+  border-radius: 0 8px 8px 0;
+}
+.pr-load { font-size: 15px; line-height: 1.6; }
+.pr-load p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.pr-shared-banner {
+  background: var(--card-2); border-color: var(--pos);
+  font-size: 14px; font-weight: 700; color: var(--text);
+}
+
+/* -------------------------------------------------------------- the rankings */
+.pr-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.pr-row {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 10px;
+}
+/* The owner's own team gets the accent edge — brand, not a verdict. */
+.pr-row.me { border-left: 3px solid var(--accent); }
+
+.pr-rank { flex: 0 0 52px; text-align: center; }
+.pr-num { position: relative; display: block; }
+.pr-n {
+  display: block; font-size: 26px; font-weight: 900; line-height: 1;
+  font-variant-numeric: tabular-nums; color: var(--text);
+}
+.pr-n.big { font-size: 30px; }
+/* The picker sits invisibly over its own number: tapping the rank opens the
+   native list, so moving a team from 12th to 1st is one gesture instead of
+   eleven ▲ taps. 16px so iOS doesn't zoom when it takes focus. */
+.pr-jump {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.pr-mv { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 800; }
+.pr-mv.up { color: var(--pos); }
+.pr-mv.down { color: var(--neg); }
+.pr-mv.flat { color: var(--mu2, var(--muted)); }
+/* The "Last wk N" line is what makes a "—" read as "held" instead of as a
+   glitch — the owner's own published table carries both, and v208 shipped the
+   dash without the context. */
+.pr-lw { display: block; margin-top: 2px; font-size: 9.5px; font-weight: 700; letter-spacing: .2px; color: var(--muted); white-space: nowrap; }
+
+.pr-body { flex: 1 1 auto; min-width: 0; }
+.pr-team { font-size: 16px; font-weight: 800; line-height: 1.25; }
+.pr-mgr { font-size: 12px; font-weight: 700; color: var(--muted); }
+.pr-you {
+  font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--on-ac); background: var(--grad); padding: 2px 6px; border-radius: 999px;
+  vertical-align: 2px;
+}
+.pr-stats { margin-top: 3px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pr-moved { margin-top: 5px; font-size: 12px; color: var(--muted); font-style: italic; }
+.pr-take-ro { margin-top: 7px; font-size: 14px; line-height: 1.55; }
+
+.pr-take {
+  display: block; width: 100%; box-sizing: border-box; margin-top: 8px;
+  font: inherit; font-size: 16px; line-height: 1.45;   /* 16px: iOS focus-zoom rule */
+  color: var(--text); background: var(--card-2);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  resize: vertical; overflow: hidden; min-height: 62px;
+}
+.pr-take:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pr-count { margin-top: 3px; text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.pr-arrows { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.pr-ar {
+  width: 44px; height: 44px;              /* the app's 44px touch-target floor */
+  font-size: 15px; font-weight: 800; cursor: pointer;
+  color: var(--text); background: var(--card-2);
+  border: 1px solid var(--line); border-radius: 10px;
+}
+.pr-ar:disabled { opacity: .3; cursor: default; }
+.pr-ar:not(:disabled):hover { background: var(--card); border-color: var(--accent); }
+
+/* --------------------------------------------------------------- actions */
+.pr-btn {
+  display: block; width: 100%; margin: 0 0 8px;
+  min-height: 46px; padding: 12px 16px;
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+  color: var(--text); background: var(--card-2);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.pr-btn:hover { border-color: var(--accent); }
+.pr-btn.primary { background: var(--grad); color: var(--on-ac); border-color: transparent; box-shadow: var(--glow); }
+.pr-btn.ghost { background: transparent; color: var(--muted); font-weight: 700; }
+.pr-actions .pr-note + .pr-btn { margin-top: 14px; }
+
+/* ---- 👥 guest pass + invites --------------------------------------------
+   ⚠️ The `[hidden]` rule is not defensive padding. `.pr-inv-f` is
+   `display: flex` at (0,1,0) and the UA's `[hidden] { display: none }` is
+   also (0,1,0) — a tie that the LATER rule wins, and this stylesheet loads
+   after the UA sheet. So `el.hidden = true` on the date row would have been a
+   visual no-op. Written in the same edit as the markup that toggles it,
+   because no assertion can see this and only a render can. */
+.pr-guestbar { border-left: 3px solid var(--accent); }
+.pr-guestbar b { display: block; font-size: 14px; margin-bottom: 4px; }
+.pr-guestbar p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.pr-guestbar p b { display: inline; font-size: inherit; color: var(--text); }
+
+.pr-invite summary, .pr-how summary {
+  /* ⚠️ 38px FLOOR. Both of these were `padding: 2px 0` and measured 21px — a
+     little over half the floor this app holds everything else to, on the one
+     control that opens the card. Pre-existing on `.pr-how`; fixed with its
+     twin rather than only where the new code happened to be (v3). */
+  cursor: pointer; font-size: 14px; font-weight: 800;
+  min-height: 38px; display: flex; align-items: center; gap: 6px;
+}
+.pr-inv-b { padding-top: 6px; }
+.pr-inv-f { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.pr-inv-f[hidden] { display: none; }
+.pr-inv-f > span {
+  flex: 0 0 52px; font-size: 11px; font-weight: 800; letter-spacing: 1.2px;
+  text-transform: uppercase; color: var(--muted);
+}
+.pr-inv-f select, .pr-inv-f input {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 10px;
+  font: inherit; font-size: 16px;  /* 16px: iOS zooms a smaller field on focus */
+  color: var(--text); background: var(--card-2);
+  border: 1px solid var(--line); border-radius: 10px;
+}
+
+/* An invite that failed is not the same kind of line as the body copy around
+   it — and `.pr-load p` is (0,1,1), so an unscoped class would lose to it and
+   paint the same muted grey. The v21 lesson, in the same file. */
+.pr-gate .pr-gate-note {
+  color: var(--text); font-weight: 700; font-size: 13px;
+  background: var(--card-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 12px; margin: 0 0 10px;
+}
+
+/* ---- ↩️ the published state --------------------------------------------
+   Ruled off from the four action buttons because it is a different KIND of
+   control: those do something to this week, this one reports what has already
+   been done to it and offers to take it back. Sitting flush under them, an
+   ↩️ Unpublish reads as a fifth way to send the thing. */
+.pr-pubstate { margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--line); }
+.pr-pubstate .pr-note { margin-top: 0; }
+.pr-pubstate .pr-note b { color: var(--text); }
+
+
+.pr-how-b { font-size: 13.5px; line-height: 1.6; color: var(--text); }
+.pr-how-b ul { margin: 8px 0; padding-left: 18px; }
+.pr-how-b li { margin-bottom: 7px; }
+
+.pr-share-out { margin: 8px 0; }
+.pr-share-out .t { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.pr-share-out textarea {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 16px;  /* 16px: iOS */
+  color: var(--text); background: var(--card-2);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px;
+}
+
+.pr-toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(12px);
+  background: var(--text); color: var(--bg);
+  padding: 11px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+  opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 60;
+  max-width: 88vw; text-align: center;
+}
+.pr-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (min-width: 700px) {
+  .pr-btn { display: inline-block; width: auto; margin-right: 8px; }
+  .pr-actions .pr-note + .pr-btn { margin-top: 0; }
+}
+
+/* ---- byline (editor) ----------------------------------------------------- */
+.pr-by { display: block; margin-top: 12px; }
+.pr-by span {
+  display: block; font-size: 11px; font-weight: 800; letter-spacing: 1.4px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+}
+.pr-by input {
+  width: 100%; box-sizing: border-box; font: inherit;
+  font-size: 16px;                       /* 16px: iOS focus-zoom rule */
+  font-weight: 700; color: var(--text); background: var(--card-2);
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
+}
+.pr-by input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---- podium (shared view) ------------------------------------------------
+   The top of the list is the headline of a power ranking, so it gets weight.
+   The numeral takes the ACCENT, which is brand/heat — not --pos, which would
+   read as "good result" rather than "top of the list" (the v189 rule). */
+.pr-row.podium .pr-n { color: var(--accent); }
+.pr-row.p1 { border-color: var(--accent); box-shadow: var(--glow); }
+.pr-row.p1 .pr-n { font-size: 38px; }
+.pr-row.p1 .pr-team { font-size: 18px; }
+
+/* The last-resort one-pager view: no share sheet and no download, so the image
+   goes on screen instead — on iOS that is long-press → Save to Photos, which
+   is still a save. */
+.pr-op-img { display: block; width: 100%; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; }
+
+/* ---- team crests ---------------------------------------------------------
+   Generated per team name (see drawHelmet in power.js), never fetched, so
+   there is no asset to ship and nothing to fail offline. In the editor the
+   crest rides INLINE before the team name — on a 390px phone the textarea and
+   the ▲▼ column need the width, and a third column would squeeze the name. */
+.pr-helm-sm {
+  width: 36px; height: 36px; vertical-align: -10px; margin-right: 8px;
+  flex: 0 0 auto;
+  /* A real logo is a filled square; the generated helmet is transparent. The
+     radius reads as a badge on the first and is invisible on the second, so
+     one rule serves both. */
+  border-radius: 6px; object-fit: cover;
+}
+/* The shared view uses the same inline crest, just larger — a separate column
+   cost 58px of a 334px phone row and squeezed every take to 4-5 lines. */
+.pr-row.ro .pr-helm-sm { width: 40px; height: 40px; vertical-align: -11px; margin-right: 8px; }
+
+/* ---- take controls ------------------------------------------------------- */
+.pr-count { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pr-cn { flex: 0 0 auto; }
+.pr-re {
+  font: inherit; font-size: 11.5px; font-weight: 800; letter-spacing: .3px;
+  color: var(--muted); background: none; border: 0; padding: 4px 0; cursor: pointer;
+}
+.pr-re:hover { color: var(--accent); }
+.pr-spice {
+  display: flex; align-items: center; gap: 8px; margin: 2px 0 12px;
+  font-size: 12.5px; color: var(--muted); cursor: pointer;
+}
+.pr-spice input { width: 18px; height: 18px; accent-color: var(--accent); flex: 0 0 auto; }
+.pr-cnum { font-weight: 700; font-style: normal; }
+
+/* ---- 🔒 the gate ---------------------------------------------------------
+   The Lab is the commissioner's; the archive is the league's. This is the
+   only screen a member can reach here, so it is written to be an answer
+   rather than a wall — it says whose page this is and points at the app that
+   IS theirs, with thirteen seasons in it. */
+.pr-gate b { display: block; font-size: 17px; margin-bottom: 6px; }
+.pr-gate form { display: flex; gap: 8px; margin-top: 14px; }
+.pr-gate input {
+  flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 12px 14px;
+  font: inherit; font-size: 16px;   /* 16px or iOS zooms the page on focus */
+  color: var(--text); background: var(--card-2);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.pr-gate input:focus { outline: none; border-color: var(--accent); }
+/* .pr-btn is a full-width block everywhere else in this file. */
+.pr-gate .pr-btn { flex: 0 0 auto; width: auto; margin: 0; }
+/* A wrong passphrase IS an error, so it takes --neg. (The archive's ⚑ badge
+   deliberately does not — that one is a caveat, and red would call it a
+   mistake.)
+   ⚠️ Scoped to .pr-gate for SPECIFICITY, not for tidiness: `.pr-load p` above
+   is (0,1,1) and sets --muted, so a bare `.pr-gate-no` (0,1,0) lost and the
+   failure line painted the same grey as the body copy. Nothing asserts a
+   colour — the render is what caught it. */
+.pr-gate .pr-gate-no { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--neg); }
+/* A member who lands here should leave with the app, not with a dead end. */
+.pr-gate-out {
+  display: inline-flex; align-items: center; min-height: 40px; margin-top: 12px;
+  font-size: 13.5px; font-weight: 800; color: var(--accent); text-decoration: none;
+}
+
+/* Unlock once per device is only safe if a device can be un-unlocked. */
+/* 🔒 v35: the lock is a quiet full-width row at the very BOTTOM of the page,
+   not a chip in the header. Ruled off with a big top margin so it reads as
+   "the way out, when you're done" rather than a primary action, and centred
+   so a thumb reaching the header can't land on it. */
+.pr-lockbar {
+  margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line);
+  text-align: center;
+}
+.pr-lock {
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 20px;
+  color: var(--muted); background: none;
+  border: 1px solid var(--line); border-radius: 999px; white-space: nowrap;
+}
+.pr-lock:hover { background: var(--card-2); color: var(--text); }
+.pr-lockbar .pr-note { margin-top: 8px; }
+
+/* The index.json line is one short entry, not a document — a 10-row box
+   around it reads as "more work than it is". */
+.pr-share-out .pr-idx { min-height: 0; }
+
+/* The recent-form line sits under the season line; one notch quieter so the
+   season numbers still lead, but not so quiet it reads as a footnote. */
+.pr-form { opacity: .82; }
+/* "Checking for newer" is a status, not a warning — it must not wear the
+   same colour as "the backend didn't answer". */
+.pr-chk { color: var(--muted); font-weight: 700; }
+
+/* ── 🔑 SET A NEW PASSPHRASE (v41) ───────────────────────────────────────── */
+.pr-np p { margin: 0 0 10px; }
+.pr-np form { margin-top: 14px; }
+/* 16px is not a style choice: iOS Safari zooms the page in when a text input
+   under 16px takes focus, and does not zoom back out. Both fields, because a
+   64-character hash is exactly the thing somebody taps to select. */
+.pr-np input {
+  width: 100%; font-size: 16px; padding: 11px 12px; border-radius: 10px;
+  background: var(--card-2); border: 1px solid var(--line); color: var(--text);
+  font-family: inherit; }
+.pr-np input:focus { outline: none; border-color: var(--accent); }
+.pr-np-len { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; min-height: 1em; }
+.pr-np-len.warn { color: var(--neg); font-weight: 700; }
+/* 🚨 THE `[hidden]` RULE IS WRITTEN IN THE SAME EDIT AS THE MARKUP THAT
+   TOGGLES IT — fifth outing for this trap (.lg-jump v9, .lg-sheet v13,
+   .ai-sub v21, .pr-inv-f v33). `.pr-np-out` is `display: block` at (0,1,0)
+   and the UA's `[hidden] { display: none }` is also (0,1,0); a tie goes to
+   the later sheet, which is this one. Without the line below, `el.hidden`
+   would be a visual no-op and the hash of an empty box would sit on screen. */
+.pr-np-out { display: block; margin-top: 14px; }
+.pr-np-out[hidden] { display: none; }
+.pr-np-out .t {
+  font: 800 10px/1 Archivo, system-ui, sans-serif; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+/* A long hash SCROLLS rather than wrapping — a value broken across two lines
+   is the classic way a pasted string arrives mangled. */
+.pr-np-h { white-space: nowrap; overflow-x: auto; }
+.pr-np .pr-btn { width: 100%; margin-top: 10px; }
+.pr-np-n { font-size: 12px; color: var(--accent); font-weight: 700; margin: 8px 0 0; }
+.pr-np-n:empty { display: none; }
+
+/* Shared-view publishing controls: thumb-sized buttons and iOS-safe fields. */
+.pr-publisher-login { text-align: left; }
+.pr-publisher-login input { box-sizing: border-box; font-size: 16px; width: 100%; }
+.lg-ranking-edit .pr-row { display: block; }
+.lg-ranking-edit textarea { box-sizing: border-box; width: 100%; font-size: 16px; }
+.lg-ranking-move { display: flex; gap: 8px; margin-top: 8px; }
+.lg-ranking-move .pr-btn { flex: 1; width: auto; margin: 0; }
+.lg-ranking-edit button:disabled { opacity: .5; cursor: default; }
+
+/* Writing controls stay beside the weekly draft, above the team list. */
+.pr-writing { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line, #d8d5ce); }
+.pr-writing select { width: 100%; max-width: 100%; min-height: 44px; padding: 10px; font: inherit; color: inherit; background: var(--card, #fff); border: 1px solid var(--line, #d8d5ce); border-radius: 8px; }
+.pr-writing .pr-btn { max-width: 100%; white-space: normal; }
+
+/* Weekly studio and visual reactions, shared by the Lab and published cards. */
+.pr-writing { display:grid; gap:10px; }
+.pr-writing .pr-note { margin:0; }
+.pr-format-tabs,.pr-studio-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.pr-format-tabs button { flex:1; min-width:90px; }
+.pr-format-tabs [aria-pressed="true"] { background:var(--accent); color:var(--on-ac); border-color:var(--accent); }
+.pr-writing-controls { display:grid; grid-template-columns:2fr 1fr; gap:12px; }
+.pr-studio-title { margin:0; font-size:18px; }
+.pr-draft-status { font-size:12px; color:var(--muted); }
+.pr-draft-status.error { color:var(--neg); }
+.pr-preview { margin:12px 0; }
+.pr-preview > summary { cursor:pointer; font-weight:800; padding:12px; }
+/* v130: the preview shows everything members see — week highlights and each
+   team's trends & stats — not just the cards. Mirrors league.css's rk-* rules,
+   mapped to this page's tokens. */
+.pr-preview .rk-highlights { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:4px 0 12px; }
+.pr-preview .rk-highlight { display:flex; flex-direction:column; align-items:center; text-align:center; min-width:0; padding:12px 5px; border:1px solid var(--line); border-radius:12px; background:var(--card); gap:5px; }
+.pr-preview .rk-highlight .rk-icon { color:var(--accent); }
+.pr-preview .rk-highlight span { font-size:11px; font-weight:600; color:var(--muted); line-height:1.3; }
+.pr-preview .rk-highlight b { font-size:12px; font-weight:800; line-height:1.3; overflow-wrap:anywhere; }
+.pr-preview .rk-highlight strong { margin-top:auto; font-size:clamp(15px,4.2vw,23px); line-height:1.2; font-weight:900; color:var(--accent); font-variant-numeric:tabular-nums; }
+.pr-preview .rk-up { color:var(--pos) !important; }
+.pr-preview .rk-down { color:var(--neg) !important; }
+.pr-preview .rk-card .pr-moved { color:var(--muted); font-size:12px; margin:7px 0 0; }
+.pr-preview .rk-details { border-top:1px solid var(--line); margin-top:12px; }
+.pr-preview .rk-details > summary { display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; padding:5px 0; font-size:13px; font-weight:800; cursor:pointer; list-style:none; }
+.pr-preview .rk-details > summary::-webkit-details-marker { display:none; }
+.pr-preview .rk-details > summary i { width:7px; height:7px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); margin-top:-4px; }
+.pr-preview .rk-details .rk-open-label { display:none; }
+.pr-preview .rk-details[open] > summary { justify-content:space-between; }
+.pr-preview .rk-details[open] > summary i { transform:rotate(225deg); margin-top:4px; }
+.pr-preview .rk-details[open] > summary .rk-open-label { display:inline; }
+.pr-preview .rk-details[open] > summary .rk-closed-label { display:none; }
+.pr-preview .rk-chart,.pr-preview .rk-comparison,.pr-preview .rk-form-grid > section { padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--card); min-width:0; }
+.pr-preview .rk-chart { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+.pr-preview .rk-chart h4,.pr-preview .rk-comparison h4,.pr-preview .rk-form-grid h4 { margin:0 0 7px; }
+.pr-preview .rk-chart-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+.pr-preview .rk-chart svg { width:100%; display:block; font:11px Archivo, system-ui, sans-serif; }
+.pr-preview .rk-chart svg text { fill:var(--muted); }
+.pr-preview .rk-chart svg line { stroke:var(--line); stroke-width:1; }
+.pr-preview .rk-chart svg .rk-trend { stroke:var(--accent); stroke-width:2.5; }
+.pr-preview .rk-chart svg circle { fill:var(--accent); stroke:var(--card); stroke-width:1.5; }
+.pr-preview .rk-trend-note { font-size:12px; font-weight:600; line-height:1.45; margin:9px 0 0; color:var(--muted); }
+.pr-preview .rk-comparison { border-top:0; border-top-left-radius:0; border-top-right-radius:0; }
+.pr-preview .rk-comparison h4 span { font-size:11px; font-weight:500; color:var(--muted); }
+.pr-preview .rk-bar { display:grid; grid-template-columns:minmax(42px,.8fr) minmax(40px,2fr) 43px; align-items:center; gap:9px; margin-top:10px; font-size:12px; }
+.pr-preview .rk-bar > span { overflow-wrap:anywhere; }
+.pr-preview .rk-bar b { font-variant-numeric:tabular-nums; font-size:13px; text-align:right; }
+.pr-preview .rk-track { height:11px; }
+.pr-preview .rk-track i { display:block; height:100%; border-radius:20px; background:var(--accent); }
+.pr-preview .rk-track .rk-league-bar { background:var(--line); }
+.pr-preview .rk-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-top:8px; }
+.pr-preview .rk-form-grid h4 { text-transform:uppercase; font-size:11px; letter-spacing:.04em; }
+.pr-preview .rk-ap { font-size:23px; font-weight:900; font-variant-numeric:tabular-nums; }
+.pr-preview .rk-form-grid p,.pr-preview .rk-empty { font-size:11px; line-height:1.45; color:var(--muted); margin:4px 0 0; }
+.pr-preview .rk-form { display:flex; gap:5px; }
+.pr-preview .rk-result { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; flex:1; max-width:36px; }
+.pr-preview .rk-result b { display:flex; justify-content:center; align-items:center; min-height:29px; width:100%; border-radius:8px; font-size:13px; background:var(--card-2); color:var(--muted); }
+.pr-preview .rk-result .rk-W { background:var(--pos); color:var(--card); }
+.pr-preview .rk-result .rk-L { background:var(--neg); color:var(--card); }
+.pr-preview .rk-result small { color:var(--muted); font-size:9px; }
+.pr-preview .rk-hide { width:100%; min-height:44px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--text); font:800 13px Archivo, system-ui, sans-serif; margin-top:8px; cursor:pointer; }
+.pr-preview .rk-hide span { margin-left:7px; }
+@media(max-width:520px) { .pr-preview .rk-highlights { gap:5px; } .pr-preview .rk-highlight { padding:10px 3px; } .pr-preview .rk-highlight span { font-size:10px; } .pr-preview .rk-form-grid > section { padding:9px; } }
+.rk-reaction { position:relative; display:grid; place-items:center; overflow:hidden; min-height:150px; border-radius:14px; margin:12px 0; background:color-mix(in srgb,var(--reaction-color) 18%,var(--card)); border:1px solid color-mix(in srgb,var(--reaction-color) 30%,transparent); }
+.rk-reaction > span { font-size:76px; line-height:1.4; z-index:1; animation:rk-bob 3s ease-in-out infinite; filter:drop-shadow(0 10px 10px #0002); }
+.rk-reaction > i { position:absolute; width:140px; height:140px; border-radius:50%; border:1px solid color-mix(in srgb,var(--reaction-color) 35%,transparent); box-shadow:0 0 0 25px #ffffff0b,0 0 0 50px #ffffff09; }
+.rk-reaction-rocket > span { animation:rk-launch 2.8s ease-in-out infinite; }
+.rk-reaction-alarm > span,.rk-reaction-roller > span { animation:rk-rock 3s ease-in-out infinite; }
+.rk-media { margin:12px 0; padding:8px; background:var(--card-2,var(--card)); border-radius:14px; text-align:center; }
+.rk-media img { display:block; width:100%; max-height:320px; object-fit:contain; border-radius:8px; }
+.rk-media img[hidden] { display:none; }
+.rk-media figcaption { font-size:13px; color:var(--muted); padding:20px; }
+.rk-media-picker { border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:10px; }
+.rk-media-picker > summary { cursor:pointer; font-weight:700; font-size:13px; min-height:24px; }
+.rk-media-picker input { width:100%; min-width:0; box-sizing:border-box; font:inherit; }
+.rk-reaction-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:12px 0; }
+.rk-reaction-grid button { border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--text); font-size:30px; padding:8px 3px; cursor:pointer; }
+.rk-reaction-grid button[aria-pressed="true"] { border-color:var(--accent); background:var(--card-2); box-shadow:inset 0 0 0 1px var(--accent); }
+.rk-reaction-grid small { display:block; font-size:10px; line-height:1.3; margin-top:4px; }
+.pr-visual-summary { font-size:12px; color:var(--muted); margin:5px 0; }
+@keyframes rk-bob { 50% { transform:translateY(-7px) scale(1.06); } }
+@keyframes rk-launch { 50% { transform:translate(12px,-12px) rotate(8deg); } }
+@keyframes rk-rock { 35% { transform:rotate(-8deg); } 65% { transform:rotate(8deg); } }
+@media (prefers-reduced-motion:reduce) { .rk-reaction > span { animation:none; } }
+@media(max-width:520px) { .pr-writing-controls { grid-template-columns:1fr; } .rk-reaction { min-height:130px; } .rk-reaction > span { font-size:66px; } }
+.pr-writing [hidden] { display:none !important; }
+.pr-preview .rk-card { display:block; padding:14px; margin:12px 0; }
+.pr-preview .rk-team-head { display:flex; align-items:center; gap:12px; }
+.pr-preview .rk-team-name { min-width:0; flex:1; }
+.pr-preview .rk-team-name h3 { margin:0 0 4px; overflow-wrap:anywhere; }
+.pr-preview .rk-movement { text-align:right; font-size:12px; }
+.pr-preview .rk-movement small { display:block; color:var(--muted); }
+.pr-preview .rk-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; border-top:1px solid var(--line); padding-top:12px; margin-top:12px; text-align:center; }
+.pr-preview .rk-stats b,.pr-preview .rk-stats span { display:block; }
+.pr-preview .rk-stats span { color:var(--muted); font-size:11px; margin-top:4px; }
+.pr-preview .rk-writeup { display:flex; gap:10px; margin:12px 0; }
+.pr-preview .rk-icon { width:22px; height:22px; flex-shrink:0; }
+.pr-preview h4 { margin:0; font-size:12px; }
+.pr-preview .pr-take-ro { overflow-wrap:anywhere; }
+
+/* v136: compact format navigation in the commissioner's Lab. */
+.pr-format-tabs{gap:4px}
+.pr-format-tabs button{min-width:0;min-height:44px;padding:5px 6px;border-radius:8px;font-size:12px;line-height:1.2}

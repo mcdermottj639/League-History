@@ -1,0 +1,41 @@
+/* Lab only: the tag beside the title, the controls in the ? sheet, and the
+   lab's own yes/no box. Every colour is one of the app's tokens. */
+:root[data-palette] .lg-brand, :root[data-palette] .lg-brand h1, .pr-brand, .pr-brand h1 { flex: 1 1 auto; overflow: visible; }
+:root[data-palette] .lg-brand h1, .pr-brand h1 { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; }
+.lab-tag {
+  position: relative; justify-self: start; margin: 0; padding: 2px 5px; border: 1px solid var(--ac); border-radius: 999px;
+  background: rgba(var(--acRGB), .13); color: var(--ac7);
+  font: 800 9px/1.25 Archivo, system-ui, sans-serif; letter-spacing: .04em; text-transform: none; white-space: nowrap; }
+button.lab-tag { cursor: pointer; }
+button.lab-tag::after { content: ''; position: absolute; inset: -14px -8px; }
+/* Beside the title where there is room. A phone has none, so there the tag
+   leads the second line, and the words after it drop out whole if they do not
+   fit. Only the title decides when the header wraps, as in the live app. */
+@media (min-width: 460px) {
+  :root[data-palette] .lg-brand small, .pr-brand small { grid-column: 1 / -1; }
+}
+@media (max-width: 459.98px) {
+  .lg-brand h1 > span, .pr-brand h1 > span { grid-column: 1 / -1; }
+  :root[data-palette] .lg-brand small, .pr-top .pr-brand small { display: flex; flex-wrap: wrap; width: 0; min-width: 100%; height: 1.2em; margin: 0; overflow: hidden; white-space: nowrap; }
+  .lg-brand small::before, .pr-brand small::before { content: ''; height: 1.2em; }
+}
+
+:root[data-palette] .lab-box { padding: 13px 14px 14px; border: 1px solid var(--tr2); border-radius: var(--r2); background: var(--sf); }
+.lab-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-top: 1px solid var(--tr); }
+.lab-row b { font-size: 13px; font-weight: 800; color: var(--ink); }
+.lab-wide { flex-wrap: wrap; padding: 10px 0 8px; gap: 4px; }
+:root[data-palette] .lab-pick { margin: 0; padding: 0; border: 0; }
+:root[data-palette] .lab-wide .lab-pick { width: 100%; }
+:root[data-palette] .lab-pick button { min-height: 44px; min-width: 52px; padding: 0 10px; font-size: 13px; color: var(--gy); }
+:root[data-palette] .lab-pick button.on { background: rgba(var(--acRGB), .13); border-color: var(--ac); color: var(--ink); box-shadow: none; }
+.lab-who, .lab-over, .lab-said button { min-height: 44px; border: 0; background: none; padding: 0; font: 800 13px/1 Archivo, system-ui, sans-serif; color: var(--ac7); cursor: pointer; }
+:root[data-palette] .lab-box .lab-said { margin: 0; }
+:root[data-palette] .lab-box .lab-said:empty { display: none; }
+.lab-over { width: 100%; border-top: 1px solid var(--tr); }
+
+.lab-ask { width: min(340px, calc(100vw - 40px)); padding: 18px; border: 0; border-radius: 18px; background: var(--sf, #fff); color: var(--ink, #17150f); box-shadow: 0 12px 44px rgba(0, 0, 0, .3); font-family: Archivo, system-ui, sans-serif; }
+.lab-ask::backdrop { background: rgba(0, 0, 0, .45); }
+.lab-ask p { margin: 0 0 16px; font-size: 14.5px; line-height: 1.5; white-space: pre-line; }
+.lab-ask form div { display: flex; gap: 8px; }
+.lab-ask button { flex: 1; min-height: 44px; border: 1px solid var(--tr2); border-radius: 999px; background: none; color: inherit; font: 800 14px/1 Archivo, system-ui, sans-serif; cursor: pointer; }
+.lab-ask button.yes { border: 0; background: var(--grad); color: var(--on-ac); }

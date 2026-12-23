@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="champagne" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f3f1ec" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Power Rankings" />
+  <title>League History Lab — Power Rankings</title>
+  <meta name="description" content="Weekly fantasy-football power rankings — pre-built from real league data, reordered and annotated by hand, then shared with the league." />
+  <link rel="icon" type="image/png" href="favicon.png?v=3" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+  <link rel="stylesheet" href="lab-font.css" />
+  <!-- ⚠️ SHARED FILES, ONE ?v= EACH — the same rule `owner.js` follows, and
+       for the same reason. `styles.css` and `power.css` are BOTH loaded by
+       `index.html` too, so a second counter here is a second source of truth
+       for the freshness of one file: bump one and the other page goes on
+       serving the copy it cached. (`styles.css` sat at ?v=1 from the move
+       until v28 while index.html walked it to 28, so a device that had opened
+       the Lab was pinned to the pre-v20 stylesheet on this page indefinitely.)
+       These two ride index.html's numbers; `power.js` below is Lab-only and
+       keeps its own. -->
+  <link rel="stylesheet" href="styles.css?v=148" />
+  <link rel="stylesheet" href="power.css?v=148" />
+  <link rel="stylesheet" href="lab-ui.css" />
+</head>
+<body class="pr-page">
+  <header class="pr-top">
+    <div class="pr-brand">
+      <span class="pr-shield">🏆</span>
+      <h1><span>Power Rankings</span> <b class="lab-tag">LAB · v148</b> <small>Nectars Bolonga</small></h1>
+    </div>
+    <a class="pr-back" href="index.html">← League app</a>
+  </header>
+
+  <main class="pr-main">
+    <section id="pr-load" hidden></section>
+    <section id="pr-rank" hidden></section>
+    <section id="pr-shared" hidden></section>
+  </main>
+
+  <!-- Shared with the league app, so its ?v= is its own: bump it in BOTH
+       pages together or one of them serves a stale gate. -->
+  <script src="lab-seed.js" defer></script>
+  <script src="lab-backend.js" defer></script>
+  <script src="rankings-media.js?v=5" defer></script>
+  <script src="rankings-view.js?v=148" defer></script>
+  <script src="ranking-store.js?v=148" defer></script>
+  <script src="owner.js?v=5" defer></script>
+  <script src="espn.js?v=148" defer></script>
+  <script src="rankings-styles.js?v=2" defer></script>
+  <script src="power.js?v=22" defer></script>
+</body>
+</html>

@@ -1,0 +1,990 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   .lg- — the league app's own shell. Loaded AFTER styles.css, so it is the
+   last layer and wins on ties, exactly the way Sports-Hub's layers 3-10 do.
+
+   ⚠️ Every colour is a token from styles.css's champagne block. A hex here
+   would be a colour nothing else in the app can reach — the one mistake this
+   stylesheet family has made repeatedly.
+   ══════════════════════════════════════════════════════════════════════ */
+:root[data-palette] .lg-body { background: var(--gr); margin: 0; }
+
+/* ── header ─────────────────────────────────────────────────────────────── */
+:root[data-palette] .lg-top {
+  display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  padding: 10px 16px; background: rgba(var(--barRGB), 1);
+  border-bottom: 1px solid var(--tr); position: sticky; top: 0; z-index: 20; }
+:root[data-palette] .lg-brand { display: flex; align-items: center; gap: 9px; min-width: 0; overflow: hidden; }
+:root[data-palette] .lg-shield { font-size: 20px; flex: 0 0 auto; }
+:root[data-palette] .lg-brand h1 {
+  margin: 0; font: 900 17px/1.05 Archivo, system-ui, sans-serif; letter-spacing: -.02em;
+  color: var(--ink); white-space: nowrap; }
+:root[data-palette] .lg-brand small {
+  display: block; font: 700 9.5px/1.2 Archivo, system-ui, sans-serif;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--mu); margin-top: 2px; }
+:root[data-palette] .lg-me {
+  display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
+  min-height: 40px; padding: 0 12px 0 8px; border-radius: 999px;
+  border: 1px solid var(--tr2); background: var(--sf); box-shadow: var(--e1);
+  font: 800 12px/1 Archivo, system-ui, sans-serif; color: var(--ink); cursor: pointer; }
+:root[data-palette] .lg-me .fh-crest { width: 32px; height: 32px; }
+
+:root[data-palette] .lg-main { padding: 0 16px 28px; }
+:root[data-palette] .lg-main > .ai-sub { margin-top: 12px; }
+/* 🚨 THE SAME SPECIFICITY TRAP, A THIRD TIME — and this one had been shipping
+   since v4. `paint()` has always done `$('#lg-sub2').hidden = true` on the
+   Rankings tab and on a profile, and it has always been a VISUAL NO-OP:
+   `:root[data-palette] .ai-sub { display: flex }` in styles.css is (0,2,1) and
+   the UA's `[hidden] { display: none }` is (0,1,0), so the palette layer wins.
+   The history sub-tabs stayed on screen over the Power Rankings with
+   "Honors" still lit — a nav highlighting a page you are not on, which is
+   the exact thing hiding it was meant to prevent.
+   ⚠️ `#lg-sub` (level 1) is also `.ai-sub` and is never hidden, so this rule
+   only ever fires for `#lg-sub2`. Hide by property, add a `[hidden]` rule at
+   your own specificity — every time. */
+:root[data-palette] .lg-main > .ai-sub[hidden] { display: none; }
+
+/* ── the name picker ────────────────────────────────────────────────────── */
+:root[data-palette] .lg-pick { padding: 22px 16px 40px; }
+:root[data-palette] .lg-pick-in { max-width: 560px; margin: 0 auto; }
+:root[data-palette] .lg-pick-k {
+  font: 800 10px/1 Archivo, system-ui, sans-serif; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--ac7); margin-bottom: 8px; }
+:root[data-palette] .lg-pick-h h2 {
+  margin: 0 0 8px; font: 900 30px/1.05 Archivo, system-ui, sans-serif;
+  letter-spacing: -.03em; color: var(--ink); }
+:root[data-palette] .lg-pick-h p {
+  margin: 0 0 18px; font: 500 13.5px/1.5 Archivo, system-ui, sans-serif; color: var(--mu); }
+:root[data-palette] .lg-pick-h i { font-style: italic; color: var(--ink); font-weight: 700; }
+/* 3 across at 390px is a 100px cell — enough for a 46px crest, a name and a
+   line of stats without any of them shrinking below the type floor. */
+:root[data-palette] .lg-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+:root[data-palette] .lg-who {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 13px 5px 11px; min-height: 116px; border-radius: var(--r2);
+  border: 1px solid var(--tr); background: var(--sf); box-shadow: var(--e1);
+  cursor: pointer; text-align: center; min-width: 0; }
+:root[data-palette] .lg-who b {
+  font: 800 13px/1.1 Archivo, system-ui, sans-serif; color: var(--ink);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-palette] .lg-who i {
+  font: 600 9.5px/1.2 Archivo, system-ui, sans-serif; font-style: normal; color: var(--mu); }
+:root[data-palette] .lg-who.on { border-color: transparent; background: var(--grad); }
+:root[data-palette] .lg-who.on b, :root[data-palette] .lg-who.on i { color: var(--on-ac); }
+:root[data-palette] .lg-skip {
+  display: block; width: 100%; margin: 16px 0 0; min-height: 44px;
+  border: 1px solid var(--tr2); border-radius: 999px; background: transparent;
+  font: 800 12.5px/1 Archivo, system-ui, sans-serif; color: var(--mu); cursor: pointer; }
+:root[data-palette] .lg-pick-f {
+  margin: 14px 0 0; font: 500 11px/1.5 Archivo, system-ui, sans-serif; color: var(--mu2); }
+
+/* ── rankings ───────────────────────────────────────────────────────────── */
+:root[data-palette] .lg-rank-head { margin-top: 14px; }
+:root[data-palette] .lg-wk {
+  display: flex; align-items: center; gap: 9px; margin: 0 0 10px; padding: 0 2px; }
+:root[data-palette] .lg-wk label {
+  font: 800 10px/1 Archivo, system-ui, sans-serif; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--mu); }
+/* ⚠️ 16px minimum, or iOS Safari zooms the viewport on focus and never zooms
+   back out — the Workout Lab lesson, and it applies to every select too. */
+:root[data-palette] .lg-wk select {
+  flex: 1; min-height: 44px; font-size: 16px; font-family: Archivo, system-ui, sans-serif;
+  font-weight: 700; color: var(--ink); background: var(--sf); border: 1px solid var(--tr2);
+  border-radius: var(--r1); padding: 0 10px; }
+/* the reader's own row, in a list of twelve */
+:root[data-palette] .pr-row.lg-mine {
+  background: var(--ac6x, rgba(var(--acRGB), .09));
+  box-shadow: inset 3px 0 0 var(--ac); }
+:root[data-palette] .lg-you {
+  font: 900 9px/1 Archivo, system-ui, sans-serif; letter-spacing: .09em;
+  padding: 3px 5px; border-radius: 4px; background: var(--grad); color: var(--on-ac);
+  vertical-align: 1px; }
+
+/* Approved combined rankings: weekly overview with expandable team details.
+   Scoped to Rankings so the Lab, publishing controls and other tabs keep
+   their existing layouts. Colours come from the champagne palette. */
+:root[data-palette] [data-view="rank"] { max-width: 760px; margin: 0 auto; }
+:root[data-palette] .lg-rank-head { padding: 16px; }
+:root[data-palette] .lg-rank-head h2 { font-size: clamp(27px, 7vw, 34px); margin: 7px 0; line-height: 1.08; }
+:root[data-palette] .lg-rank-head .pr-sub { color: var(--gy); font-size: 14px; margin-bottom: 16px; }
+:root[data-palette] .rk-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+:root[data-palette] .rk-highlight { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; padding: 12px 5px; border: 1px solid var(--tr); border-radius: 12px; background: var(--sf); gap: 5px; }
+:root[data-palette] .rk-icon { width: 23px; height: 23px; flex: 0 0 auto; color: var(--ac7); }
+:root[data-palette] .rk-highlight span { font-size: 11px; font-weight: 600; color: var(--gy); line-height: 1.3; }
+:root[data-palette] .rk-highlight b { font-size: 12px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+:root[data-palette] .rk-highlight strong { margin-top: auto; font-size: clamp(15px, 4.2vw, 23px); line-height: 1.2; font-weight: 900; color: var(--ac7); font-variant-numeric: tabular-nums; }
+:root[data-palette] .rk-card { display: block; padding: 13px; background: var(--sf); border-radius: 17px; margin-bottom: 12px; }
+:root[data-palette] .rk-card.p1 { border: 2px solid var(--ac); box-shadow: none; }
+:root[data-palette] .rk-team-head { display: flex; align-items: center; gap: 9px; margin-bottom: 13px; }
+:root[data-palette] .rk-team-head .pr-n { flex: 0 0 32px; font-size: 33px; text-align: center; color: var(--gy); }
+:root[data-palette] .rk-card.p1 .pr-n { font-size: 40px; color: var(--ac); }
+:root[data-palette] .rk-team-head .fh-crest { flex-shrink: 0; }
+:root[data-palette] .rk-team-name { min-width: 0; flex: 1; }
+:root[data-palette] .rk-team-name h3 { margin: 0 0 3px; font-size: 17px; font-weight: 900; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+:root[data-palette] .rk-team-name .pr-mgr { font-size: 12px; color: var(--gy); }
+:root[data-palette] .rk-movement { flex: 0 0 auto; text-align: center; }
+:root[data-palette] .rk-movement b { display: block; padding: 5px 8px; font-size: 11px; line-height: 1.2; font-weight: 900; border-radius: 20px; background: var(--gr); }
+:root[data-palette] .rk-movement small { display: block; font-size: 9px; color: var(--gy); margin-top: 4px; }
+:root[data-palette] .rk-up { color: var(--pos) !important; }
+:root[data-palette] .rk-down { color: var(--neg) !important; }
+:root[data-palette] .rk-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px 0; border: 1px solid var(--tr); border-radius: 10px; background: var(--sf); }
+:root[data-palette] .rk-stats > div { display: flex; flex-direction: column; text-align: center; gap: 4px; min-width: 0; }
+:root[data-palette] .rk-stats > div + div { border-left: 1px solid var(--tr); }
+:root[data-palette] .rk-stats b { font-size: 21px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+:root[data-palette] .rk-stats span { font-size: 10px; color: var(--gy); text-transform: uppercase; letter-spacing: .06em; }
+:root[data-palette] .rk-writeup { display: flex; gap: 10px; margin: 12px 0; padding: 12px 0 2px; }
+:root[data-palette] .rk-writeup > .rk-icon { padding: 8px; box-sizing: content-box; background: rgba(var(--acRGB), .12); border-radius: 50%; width: 18px; height: 18px; }
+:root[data-palette] .rk-writeup > div { min-width: 0; flex: 1; }
+:root[data-palette] .rk-card h4 { margin: 0 0 7px; font-size: 13px; line-height: 1.3; font-weight: 800; color: var(--ink); }
+:root[data-palette] .rk-card .pr-take-ro { margin-top: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+:root[data-palette] .rk-card .pr-moved { color: var(--gy); font-size: 12px; margin: 7px 0 0; }
+:root[data-palette] .rk-details { border-top: 1px solid var(--tr); margin-top: 12px; }
+:root[data-palette] .rk-details > summary { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 5px 0; font-size: 13px; font-weight: 800; cursor: pointer; list-style: none; box-sizing: border-box; }
+:root[data-palette] .rk-details > summary::-webkit-details-marker { display: none; }
+:root[data-palette] .rk-details > summary i { width: 7px; height: 7px; border: solid var(--gy); border-width: 0 2px 2px 0; transform: rotate(45deg); margin-top: -4px; }
+:root[data-palette] .rk-details .rk-open-label { display: none; }
+:root[data-palette] .rk-details[open] > summary { justify-content: space-between; }
+:root[data-palette] .rk-details[open] > summary i { transform: rotate(225deg); margin-top: 4px; }
+:root[data-palette] .rk-details[open] > summary .rk-open-label { display: inline; }
+:root[data-palette] .rk-details[open] > summary .rk-closed-label { display: none; }
+:root[data-palette] .rk-chart, :root[data-palette] .rk-comparison, :root[data-palette] .rk-form-grid > section { padding: 12px; border: 1px solid var(--tr); border-radius: 10px; background: var(--sf); min-width: 0; }
+:root[data-palette] .rk-chart { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+:root[data-palette] .rk-chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+:root[data-palette] .rk-chart svg { width: 100%; display: block; font: 11px Archivo, system-ui, sans-serif; }
+:root[data-palette] .rk-chart svg text { fill: var(--gy); }
+:root[data-palette] .rk-chart svg line { stroke: var(--tr); stroke-width: 1; }
+:root[data-palette] .rk-chart svg .rk-trend { stroke: var(--ac7); stroke-width: 2.5; }
+:root[data-palette] .rk-chart svg circle { fill: var(--ac7); stroke: var(--sf); stroke-width: 1.5; }
+:root[data-palette] .rk-trend-note { font-size: 12px; font-weight: 600; line-height: 1.45; margin: 9px 0 0; color: var(--gy); }
+:root[data-palette] .rk-comparison { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+:root[data-palette] .rk-comparison h4 span { font-size: 11px; font-weight: 500; color: var(--gy); }
+:root[data-palette] .rk-bar { display: grid; grid-template-columns: minmax(42px, .8fr) minmax(40px, 2fr) 43px; align-items: center; gap: 9px; margin-top: 10px; font-size: 12px; }
+:root[data-palette] .rk-bar > span { overflow-wrap: anywhere; }
+:root[data-palette] .rk-bar b { font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
+:root[data-palette] .rk-track { height: 11px; }
+:root[data-palette] .rk-track i { display: block; height: 100%; border-radius: 20px; background: var(--grad); }
+:root[data-palette] .rk-track .rk-league-bar { background: var(--tr2); }
+:root[data-palette] .rk-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; margin-top: 8px; }
+:root[data-palette] .rk-form-grid h4 { text-transform: uppercase; font-size: 11px; letter-spacing: .04em; }
+:root[data-palette] .rk-ap { font-size: 23px; font-weight: 900; font-variant-numeric: tabular-nums; }
+:root[data-palette] .rk-form-grid p, :root[data-palette] .rk-empty { font-size: 11px; line-height: 1.45; color: var(--gy); margin: 4px 0 0; }
+:root[data-palette] .rk-form { display: flex; gap: 5px; }
+:root[data-palette] .rk-result { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; flex: 1; max-width: 36px; }
+:root[data-palette] .rk-result b { display: flex; justify-content: center; align-items: center; min-height: 29px; width: 100%; border-radius: 8px; font-size: 13px; background: var(--gr); color: var(--gy); }
+:root[data-palette] .rk-result .rk-W { background: var(--pos); color: var(--sf); }
+:root[data-palette] .rk-result .rk-L { background: var(--neg); color: var(--sf); }
+:root[data-palette] .rk-result small { color: var(--gy); font-size: 9px; }
+:root[data-palette] .rk-hide { width: 100%; min-height: 44px; border: 1px solid var(--tr); border-radius: 10px; background: var(--sf); color: var(--ink); font: 800 13px Archivo, system-ui, sans-serif; margin-top: 8px; cursor: pointer; }
+:root[data-palette] .rk-hide span { margin-left: 7px; }
+:root[data-palette] .rk-card :focus-visible { outline: 2px solid var(--ac7); outline-offset: 3px; }
+@media (max-width: 374px) {
+  :root[data-palette] .rk-card { padding: 10px; }
+  :root[data-palette] .rk-team-head { gap: 7px; flex-wrap: wrap; }
+  :root[data-palette] .rk-team-name h3 { font-size: 15px; }
+  :root[data-palette] .rk-team-name { min-width: 105px; }
+  :root[data-palette] .rk-movement { margin-left: auto; }
+  :root[data-palette] .rk-highlights { gap: 5px; }
+  :root[data-palette] .rk-highlight { padding: 10px 3px; }
+  :root[data-palette] .rk-highlight span { font-size: 10px; }
+  :root[data-palette] .rk-form-grid > section { padding: 9px; }
+}
+
+/* ── footer ─────────────────────────────────────────────────────────────── */
+:root[data-palette] .lg-foot {
+  margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--tr); }
+:root[data-palette] .lg-foot p {
+  margin: 0 0 7px; font: 500 11px/1.5 Archivo, system-ui, sans-serif; color: var(--mu2); }
+/* 🚨 THE VERSION KEEPS A READABLE COLOUR, AND THAT IS NOT A STYLE CHOICE.
+   It moved out of the masthead in v75 and the obvious home was the footer
+   paragraph above — which is `--mu2`, measured at 2.56:1 on this ground. The
+   whole job of this string is to be legible in a screenshot when somebody
+   reports a fault (v12: the report turned out to be a cached build), so
+   putting it in the app's faintest tone would have quietly retired the one
+   diagnostic the app has. `--gy` is 6.6:1 and the numerals are tabular so a
+   two-digit version does not jitter against a three-digit one.
+   🚨 AND THE SELECTOR HAS TO OUT-SPECIFY `.lg-foot p`, WHICH THE FIRST CUT
+   DID NOT. `:root[data-palette] .lg-foot p` is (0,3,1) and a bare
+   `:root[data-palette] .lg-ver-l` is (0,3,0), so the muted rule won and took
+   the whole declaration with it — colour, size and weight — leaving the
+   version rendering at the exact 2.27:1 this comment exists to avoid.
+   Measured on the render (`rgb(169,161,147)`, not the `--gy` it was given),
+   which is the only thing that can see it: the CSS looked right and lost. */
+:root[data-palette] .lg-foot p.lg-ver-l {
+  margin: 4px 0 0; font: 700 10.5px/1.4 Archivo, system-ui, sans-serif;
+  letter-spacing: .07em; text-transform: uppercase; color: var(--gy);
+  font-variant-numeric: tabular-nums; }
+
+/* ⚠️ A link is a tap target. Inline in a footer paragraph it measured 13px
+   tall — a third of the 38px floor — so it becomes its own row. */
+:root[data-palette] .lg-foot a {
+  display: inline-flex; align-items: center; min-height: 40px;
+  color: var(--ac7); font-weight: 800; }
+
+/* Two things the archive's own layer expects from its host page and that
+   Sports-Hub provided from elsewhere in its shell. */
+:root[data-palette] .lg-main .section-title:first-of-type { margin-top: 18px; }
+:root[data-palette] .lg-main .fh-back { margin-top: 14px; }
+
+/* ── 📌 storylines ───────────────────────────────────────────────────────
+   A card is a crest, a claim and its evidence. The claim is the headline and
+   carries its own provenance badge, because a storyline built from playoff
+   games only is exactly the kind of thing that reads as a career fact. */
+:root[data-palette] .fh-stories { padding: 4px 0 8px; }
+/* 🚨 FOURTEEN CARDS ARE A COLUMN TO SCAN, NOT FOURTEEN ARTICLES TO READ
+   (v14). Each card used to run 14px padding, a 34px crest, a 14.5px heading
+   and its own 38px "X's career →" button — about 150px each, so the reader
+   met four claims a screen and the card became a page. The whole card is the
+   link now, the crest is 28px, and the type steps down one notch: same
+   claims, same evidence, roughly half the height. The heading is the thing
+   being scanned, so it is the only part that did not shrink much. */
+:root[data-palette] .fh-story {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px;
+  align-items: start; padding: 10px 12px; border-top: 1px solid var(--tr);
+  width: 100%; text-align: left; background: none; border-left: 0;
+  border-right: 0; border-bottom: 0; font: inherit; color: inherit; }
+:root[data-palette] .fh-story-go { cursor: pointer; -webkit-appearance: none; appearance: none; }
+:root[data-palette] .fh-story-go { grid-template-columns: auto minmax(0, 1fr) auto; }
+:root[data-palette] .fh-story-go:hover { background: var(--l07); }
+:root[data-palette] .fh-story:first-child { border-top: 0; }
+:root[data-palette] .fh-story-c { padding-top: 1px; }
+:root[data-palette] .fh-story-b { min-width: 0; display: block; }
+/* ⚠️ `balance` because a heading here can run to three lines once its badge
+   is beside it, and the default wrap leaves the last line holding one word
+   plus a badge — which reads as a mistake rather than a sentence. The owner
+   asked for one card's wording to be kept exactly, so the wrap has to be what
+   gives, not the words. Ignored by browsers that do not support it, which is
+   fine: they get today's wrap. */
+:root[data-palette] .fh-story-h {
+  display: block; margin: 0 0 2px; font: 800 13.5px/1.3 Archivo, system-ui, sans-serif;
+  color: var(--ink); letter-spacing: -.01em; text-wrap: balance; }
+:root[data-palette] .fh-story-p {
+  display: block; font: 500 11.5px/1.45 Archivo, system-ui, sans-serif; color: var(--mu); }
+/* the badge sits inline after a headline that may wrap, so it must not stretch it */
+:root[data-palette] .fh-story-h .fh-src { vertical-align: 1px; }
+/* the affordance the removed link used to be: it says "there is a page behind
+   this" without costing a row of its own */
+:root[data-palette] .fh-story-x {
+  align-self: center; font: 700 17px/1 Archivo, system-ui, sans-serif; color: var(--tr2); }
+
+/* ⚠️ The luck rows show the two RECORDS, and the explanation of why they are
+   different lengths lives in the description above them — the owner compared
+   both and the records read better. Do not "fix" this back to percentages;
+   the confusion was never the numbers, it was that nothing said why 143
+   all-play games and 174 real ones would not add up. */
+/* a luck gap of zero is neutral, not a miss */
+:root[data-palette] .fh-lx-v.hold { color: var(--mu2); }
+:root[data-palette] .fh-lx-bar span.hold { background: var(--mu2); }
+
+/* v136: compact equal-width section navigation, with all destinations visible.
+   Headings remain full-length; only the navigation labels are shortened. */
+/* ── jump nav ────────────────────────────────────────────────────────────
+   One chip per card. It WRAPS rather than scrolling sideways: a horizontal
+   scroller hides its own tail with no visual hint, which is exactly how
+   Sports-Hub lost three tabs off the right edge for twenty versions. */
+:root[data-palette] .lg-jump {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px; padding: 4px 0 6px;
+  border-bottom: 1px solid var(--tr); margin-bottom: 4px; }
+/* 🚨 `el.hidden = true` is a VISUAL NO-OP without this. The UA sheet's
+   `[hidden] { display: none }` is (0,1,0) and the rule directly above is
+   (0,2,1), so it wins and the element keeps painting — an empty 13px strip
+   with a bottom border. buildJump() has always set `hidden` when a view has
+   under two chips; no view had under two until Playoff record moved off Cum
+   Bowl, so the branch had never once run. Same fault as Sports-Hub v218's
+   ghost control row. Hide by property, add a [hidden] rule at your own
+   specificity. */
+:root[data-palette] .lg-jump[hidden] { display: none; }
+:root[data-palette] .lg-jump .chip {
+  min-width: 0; min-height: 44px; padding: 5px 6px; border-radius: 8px;
+  justify-content: center; text-align: center;
+  border: 1px solid var(--tr2); background: var(--sf); color: var(--ink);
+  font: 700 12px/1.2 Archivo, system-ui, sans-serif; letter-spacing: 0;
+  text-transform: none; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
+/* the card you are actually in, not just one you can reach */
+:root[data-palette] .lg-jump .chip.here {
+  background: var(--grad); border-color: transparent; color: var(--on-ac); }
+
+/* 🚨 A 9.5px LINE BOX CANNOT HOLD A 19px BADGE. `.fh-sub` is
+   `font: 800 9.5px/1` and the provenance badge inside it is 9px text plus 4px
+   padding and a border — so on "Finals reached · bracket record ⚑ PLAYOFFS
+   ONLY" the badge overflowed its own line and printed ON TOP of the heading
+   as soon as the pair wrapped at phone width. Pre-existing and invisible
+   until the card was rendered at 390px; every assertion about it was green.
+   Flex makes the badge a laid-out item instead of an inline overflowing a box
+   it does not fit in. */
+:root[data-palette] .fh-sub {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; line-height: 1.35; }
+:root[data-palette] .fh-sub .fh-src { margin-left: 0; vertical-align: baseline; }
+
+/* 🚨 "PLAYOFF RECORD ⚑" is twice the length of the "BRACKET ⚑" it replaced
+   (v10), so it wraps to two lines at 390px while its five neighbours stay on
+   one — which made row 2 of the 3x2 grid 55px against row 1's 46px. Measured,
+   not guessed. Reserving two lines on EVERY label keeps the grid uniform and
+   means the next label that grows costs nothing, and 1.3 stops the two wrapped
+   lines touching (the base rule is line-height 1, which is fine for one line
+   and cramped for two). The v196 Sports-Hub lesson: a stat strip whose tiles
+   are different heights reads as broken, not as informative. */
+:root[data-palette] .fh-you-t i {
+  line-height: 1.3; min-height: 2.6em; display: flex; align-items: center;
+  justify-content: center; text-align: center; }
+
+/* ── the standfirst that opens a card ─────────────────────────────────────
+   Every view starts with one `.fh-lead`: the sentence that says what the
+   table under it means. It was plain grey body copy, flush against the card's
+   own padding and set at the same size as the story text below it — so it
+   read as the first paragraph of the content rather than as the note ABOUT
+   the content, and there was nothing to tell a reader where the preamble
+   ended and the archive began.
+   Two changes, and the second is the one that matters on a desktop: a wash
+   with a gold rule down the left gives it a shape of its own, and `max-width`
+   gives it a LINE LENGTH. `.lg-main` has no width cap, so on
+   a laptop this paragraph ran the full window — ~120 characters a line, about
+   double the measure prose stays readable at, which is why it looked like a
+   stray band of text rather than a caption. */
+/* ⚠️ The wash is NEUTRAL ink, not `--acRGB`. The champagne tint at .09 is
+   what `.fh-tr.you` and `.fh-cbt-r.you` use to mean THIS ROW IS YOU — the
+   first cut used it here and, rendered above the Cum Bowl table, a decorative
+   panel and the reader's own row read as the same signal. The gold stays as
+   the rule only. */
+:root[data-palette] .fh-lead {
+  margin: 0 0 13px; padding: 11px 13px 11px 15px; max-width: 64ch;
+  border-radius: var(--r1);
+  background: linear-gradient(180deg, rgba(var(--base), .055), rgba(var(--base), .022));
+  box-shadow: inset 3px 0 0 rgba(var(--acRGB), .55);
+  font-size: 12px; line-height: 1.6; color: var(--gy); }
+:root[data-palette] .fh-lead b { color: var(--ink); font-weight: 800; }
+
+/* 🚨 THE STYLING WAS THE ASK; THE WORDS WERE NOT (v12). v11 also rewrote the
+   Storylines lead into two voices — a `.fh-lead-2` with the claim as a block
+   line and the derivation note under it — and the owner asked for it back:
+   *"U changed the story lines. Change them back."* The request was to make
+   that paragraph LOOK nicer, and re-cutting the sentence to fit the styling
+   answered a question nobody asked. The panel and the measure below are the
+   whole change now; every lead is the exact copy it has always been.
+   Same family as v3: the display was the problem, so fix the display. */
+
+/* ── the ? button and its sheet ───────────────────────────────────────────
+   Always in the header, so the badge key it holds is reachable from the page
+   the badge is ON — it used to be a card at the top of Honors, four taps
+   from the ⚑ on the Cum Bowl table. */
+:root[data-palette] .lg-hd-r { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+:root[data-palette] .lg-help {
+  width: 40px; height: 40px; flex: 0 0 auto; padding: 0; border-radius: 999px;
+  border: 1px solid var(--tr2); background: var(--sf); box-shadow: var(--e1);
+  font: 900 17px/1 Archivo, system-ui, sans-serif; color: var(--ac7); cursor: pointer; }
+:root[data-palette] .lg-help:hover { background: var(--sf2); }
+
+/* A bottom sheet on a phone, a centred card once there is room for one. */
+:root[data-palette] .lg-sheet {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: flex-end; justify-content: center; }
+/* 🚨 Same specificity trap the jump nav hit: `[hidden] { display: none }` in
+   the UA sheet is (0,1,0) and the rule above is (0,2,1), so `hidden` alone is
+   a VISUAL NO-OP here and the sheet would paint over the app forever. */
+:root[data-palette] .lg-sheet[hidden] { display: none; }
+:root[data-palette] .lg-sheet-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border: 0; padding: 0; background: rgba(var(--base), .5); cursor: pointer; }
+:root[data-palette] .lg-sheet-in {
+  position: relative; display: flex; flex-direction: column;
+  width: 100%; max-width: 560px; max-height: 92vh;
+  background: var(--gr); border-radius: var(--r3) var(--r3) 0 0;
+  box-shadow: 0 -10px 44px rgba(0, 0, 0, .28); }
+@media (min-width: 700px) {
+  :root[data-palette] .lg-sheet { align-items: center; padding: 24px; }
+  :root[data-palette] .lg-sheet-in { border-radius: var(--r3); max-height: 88vh; }
+}
+:root[data-palette] .lg-sheet-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 16px 11px; border-bottom: 1px solid var(--tr); }
+:root[data-palette] .lg-sheet-h h2 {
+  margin: 0; font: 900 16px/1.1 Archivo, system-ui, sans-serif;
+  letter-spacing: -.01em; color: var(--ink); }
+:root[data-palette] .lg-sheet-x {
+  width: 38px; height: 38px; flex: 0 0 auto; padding: 0; border-radius: 999px;
+  border: 1px solid var(--tr2); background: var(--sf); color: var(--gy);
+  font-size: 14px; line-height: 1; cursor: pointer; }
+:root[data-palette] .lg-sheet-b {
+  overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 15px 16px 26px; }
+
+:root[data-palette] .lg-sh { margin: 0 0 18px; }
+:root[data-palette] .lg-sh:last-child { margin-bottom: 0; }
+:root[data-palette] .lg-sh h3 {
+  margin: 0 0 7px; font: 800 10px/1 Archivo, system-ui, sans-serif;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--ac7); }
+:root[data-palette] .lg-sh p {
+  margin: 0 0 8px; font-size: 12.5px; line-height: 1.55; color: var(--gy); }
+:root[data-palette] .lg-sh p b { color: var(--ink); font-weight: 800; }
+:root[data-palette] .lg-sheet-go {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px;
+  border: 0; border-radius: 999px; background: var(--grad); color: var(--on-ac);
+  font: 800 12px/1 Archivo, system-ui, sans-serif; cursor: pointer; }
+
+/* One card per tab, its sub-tabs nested inside the tab that owns them —
+   which is the shape of the nav itself, two levels deep. */
+:root[data-palette] .lg-sh-l { display: grid; gap: 9px; }
+:root[data-palette] .lg-sh-t {
+  padding: 11px 13px; background: var(--sf); border-radius: var(--r1);
+  box-shadow: var(--e1); }
+:root[data-palette] .lg-sh-t > b {
+  display: block; font: 800 12.5px/1.25 Archivo, system-ui, sans-serif; color: var(--ink); }
+:root[data-palette] .lg-sh-t i {
+  display: block; font-style: normal; font-size: 11.5px; line-height: 1.5;
+  color: var(--gy); margin-top: 3px; }
+:root[data-palette] .lg-sh-s {
+  display: grid; gap: 9px; margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--tr); }
+:root[data-palette] .lg-sh-s b {
+  font: 800 11.5px/1.2 Archivo, system-ui, sans-serif; color: var(--ink); }
+:root[data-palette] .lg-sh-s i { font-size: 11px; }
+:root[data-palette] .lg-sh-key {
+  padding: 11px 13px; background: var(--sf); border-radius: var(--r1); box-shadow: var(--e1); }
+
+/* ══ 📤 THE LINK TO SEND ═══════════════════════════════════════════════════
+   Behind the ? , which is the one control on every screen — so the address is
+   never more than one tap away, from wherever you happen to be in the app.
+
+   ⚠️ THE INPUT IS 16px AND THAT IS NOT A STYLE CHOICE. iOS Safari zooms the
+   whole page in when a text field under 16px takes focus, and it does not zoom
+   back out — so a 12px link box would leave the reader stranded at 1.4× on the
+   help sheet, mid-tap, with no obvious way back.
+
+   It is a readonly `input` rather than a `<code>` block because a URL that
+   overflows needs to SCROLL rather than wrap: a link broken across two lines
+   is the classic way a pasted address arrives dead. */
+:root[data-palette] .lg-share { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; }
+:root[data-palette] .lg-share-u {
+  width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--tr); border-radius: var(--r1); background: var(--sf);
+  color: var(--ink); font: 600 16px/40px ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-overflow: ellipsis; }
+:root[data-palette] .lg-share-u:focus { outline: 2px solid var(--ac7); outline-offset: 1px; }
+:root[data-palette] .lg-share .lg-sheet-go { align-self: flex-start; }
+/* Empty until something happens, so it must not reserve a gap when it is. */
+:root[data-palette] .lg-share-n { margin: 6px 0 0; font-size: 11.5px; color: var(--ac7); font-weight: 700; }
+:root[data-palette] .lg-share-n:empty { display: none; }
+
+/* ══ 📊 THIS SEASON (v39) ═══════════════════════════════════════════════════
+   The tab for the season still being played. Everything here is a token —
+   a hex in this file is a colour nothing else in the app can reach.
+   ⚠️ Nothing in this block uses `[hidden]` to hide anything: every section is
+   either rendered or absent from the DOM, which is the only version of that
+   decision this repo has never got wrong (the `[hidden]` vs palette-layer
+   specificity trap has bitten .lg-jump, .lg-sheet, .ai-sub and .pr-inv-f). */
+
+/* ── your season ───────────────────────────────────────────────────────── */
+:root[data-palette] .ls-me-h { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+:root[data-palette] .ls-me-h h3 {
+  margin: 0 0 2px; font: 900 19px/1.1 Archivo, system-ui, sans-serif; color: var(--ink); }
+:root[data-palette] .ls-me-h p { margin: 0; font-size: 12px; color: var(--mu); }
+:root[data-palette] .ls-lines { margin-top: 12px; display: grid; gap: 8px; }
+:root[data-palette] .ls-lines p {
+  margin: 0; font-size: 13px; line-height: 1.5; color: var(--gy);
+  padding-left: 11px; border-left: 3px solid var(--ac7); }
+:root[data-palette] .ls-lines b { color: var(--ink); }
+
+/* ── playoff odds ──────────────────────────────────────────────────────── */
+/* 🚨 NO BAR HERE, AND THAT WAS MEASURED RATHER THAN JUDGED. The first cut
+   gave each row a 64px odds bar; rendered, the whole league spanned 22px of
+   it and the top four teams differed by ONE pixel — while five of the twelve
+   team names were being truncated for want of the same space. A bar that
+   cannot show a difference is not a chart, it is decoration bought with the
+   column that carries the information. The list is sorted, numbered and
+   ruled at the playoff cut; that ordering IS the visual, and the percentage
+   beside it is exact. (Scaling the bars to the leader instead would have
+   made them legible by making their lengths mean nothing.) */
+/* ⚠️ Sized against the widest value each column can hold ("100%"), not padded
+   by habit — a fifth column put three of the twelve team names back into
+   truncation, and the numbers are the only place there was slack to give. */
+:root[data-palette] .ls-odd {
+  display: grid; grid-template-columns: 18px auto 1fr 40px 36px;
+  align-items: center; gap: 6px; padding: 7px 0; font-size: 12.5px; }
+/* Ours and ESPN's, side by side — the SAME quantity from two forecasters, so
+   this is a fair comparison rather than two denominators (the v3 rule is
+   about numbers that are not comparable; these are). The disagreement is the
+   interesting part, so it is marked rather than smoothed over. */
+:root[data-palette] .ls-oh {
+  font: 800 9.5px/1 Archivo, system-ui, sans-serif; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--mu); border-bottom: 1px solid var(--tr); }
+:root[data-palette] .ls-oh span { text-align: right; white-space: nowrap; }
+:root[data-palette] .ls-oh span:nth-child(3) { text-align: left; }
+:root[data-palette] .ls-odd-e { text-align: right; font-size: 11.5px; color: var(--mu); }
+/* 🚽 Cum Bowl odds (v140): same row as the playoff table, with a bar where
+   ESPN's column would be — there is no second forecaster to compare. Neutral
+   ink, not --neg: the bar is a quantity, and the game is a joke, not a fault. */
+:root[data-palette] .ls-odd.ls-cb { grid-template-columns: 18px auto 1fr 40px; }
+/* The bar sits UNDER the name, not beside it: a bar column put long team
+   names back into truncation at 390px (the v58 fault), and the name matters
+   more than the bar. */
+:root[data-palette] .ls-cb-t { display: grid; gap: 5px; min-width: 0; }
+:root[data-palette] .ls-cb-bar { display: block; height: 5px; border-radius: 3px; background: var(--tr); overflow: hidden; }
+:root[data-palette] .ls-cb-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gy); }
+:root[data-palette] .ls-cb.lg-mine .ls-cb-bar i { background: var(--ac7); }
+:root[data-palette] .ls-odd-e.ls-gap { color: var(--ac7); font-weight: 800; }
+
+/* ── what your odds hinge on ───────────────────────────────────────────── */
+:root[data-palette] .ls-hinge-h {
+  margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--tr);
+  font-size: 13px; line-height: 1.5; color: var(--gy); }
+:root[data-palette] .ls-hinge-h b { color: var(--ink); }
+:root[data-palette] .ls-sw {
+  display: grid; grid-template-columns: 42px 1fr 48px 48px;
+  align-items: center; gap: 7px; padding: 6px 0; font-size: 12.5px; }
+:root[data-palette] .ls-sw + .ls-sw { border-top: 1px solid var(--tr); }
+:root[data-palette] .ls-sw-w { font: 800 10px/1 Archivo, system-ui, sans-serif; color: var(--mu); }
+:root[data-palette] .ls-sw-n {
+  color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-palette] .ls-sw-v { text-align: right; font-size: 11.5px; font-weight: 700; }
+:root[data-palette] .ls-odd + .ls-odd { border-top: 1px solid var(--tr); }
+:root[data-palette] .ls-odd-n { font: 800 11px/1 Archivo, system-ui, sans-serif; color: var(--mu); text-align: center; }
+:root[data-palette] .ls-odd-t {
+  font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-palette] .ls-odd-v { font-size: 12px; color: var(--gy); text-align: right; }
+/* The playoff cut, drawn where it falls. A rule, not a colour — this is a
+   boundary, not a good or bad thing, and --pos/--neg would say it was. */
+:root[data-palette] .ls-odd.ls-cut, :root[data-palette] .ls-tr.ls-cut { border-bottom: 2px solid var(--ac7); }
+
+/* ── matchups ──────────────────────────────────────────────────────────── */
+:root[data-palette] .ls-mu { padding: 12px 14px; }
+:root[data-palette] .ls-mu-me { border-color: var(--ac7); }
+:root[data-palette] .ls-side { display: flex; align-items: center; gap: 10px; }
+:root[data-palette] .ls-side-b { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-palette] .ls-side-n {
+  font: 800 14px/1.15 Archivo, system-ui, sans-serif; color: var(--ink); }
+:root[data-palette] .ls-side-s { font-size: 11.5px; color: var(--mu); }
+:root[data-palette] .ls-v {
+  font: 800 10px/1 Archivo, system-ui, sans-serif; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--mu); margin: 6px 0 6px 46px; }
+:root[data-palette] .ls-why {
+  margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--tr);
+  font-size: 12px; line-height: 1.45; color: var(--gy); }
+:root[data-palette] .ls-why b { color: var(--ink); }
+
+/* ── standings ─────────────────────────────────────────────────────────── */
+/* 🚨 THE NAME GETS ITS OWN LINE, AND THAT WAS FORCED BY MEASURING. A single
+   row of rank · crest · name · W-L · PF · all-play is six columns on a 390px
+   phone: the name column came out at 128px with six of twelve names
+   truncated, and at 320px it was 71px and ALL TWELVE were. Tightening the
+   numeric columns made it worse, because the crest and the numbers have
+   floors and the name is the only thing left to squeeze.
+   So the stats drop to a second line, where the full width is free — the
+   same shape `.pr-row` uses in the rankings view for the same reason. Each
+   value carries its own word ("630 PF", "35-20 all-play"), which also
+   retires the header row that used to label them and was wrapping. */
+:root[data-palette] .ls-tr {
+  display: grid; grid-template-columns: 18px auto 1fr;
+  align-items: center; gap: 9px; padding: 8px 0; font-size: 12.5px; }
+:root[data-palette] .ls-tr + .ls-tr { border-top: 1px solid var(--tr); }
+/* v141 — standings and playoff odds in one row: the standings body (name over
+   record line) plus the two forecast columns. Column count follows the data:
+   the header and rows emit only the forecasts that exist. */
+:root[data-palette] .ls-so {
+  display: grid; grid-template-columns: 18px auto 1fr repeat(2, 38px);
+  align-items: center; gap: 8px; padding: 8px 0; font-size: 12.5px; }
+:root[data-palette] .ls-so + .ls-so { border-top: 1px solid var(--tr); }
+/* Names wrap here instead of clipping: the v58 fault, not repeated. */
+:root[data-palette] .ls-so .ls-tr-t { white-space: normal; overflow: visible; text-overflow: clip; }
+:root[data-palette] .ls-so.ls-oh { padding: 0 0 7px; font-size: 9.5px; }
+:root[data-palette] .ls-so.ls-cut { border-bottom: 2px solid var(--ac7); }
+:root[data-palette] .ls-so.lg-mine {
+  background: rgba(var(--acRGB), .09); margin: 0 -14px; padding-left: 14px; padding-right: 14px; }
+:root[data-palette] .ls-tr-b { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-palette] .ls-tr-n { font: 800 11px/1 Archivo, system-ui, sans-serif; color: var(--mu); text-align: center; }
+:root[data-palette] .ls-tr-t {
+  font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-palette] .ls-tr-s { font-size: 11.5px; color: var(--mu); }
+
+/* ── your schedule ─────────────────────────────────────────────────────── */
+:root[data-palette] .ls-sched { display: grid; gap: 0; }
+:root[data-palette] .ls-sc {
+  display: grid; grid-template-columns: 22px auto 1fr 74px;
+  align-items: center; gap: 8px; padding: 6px 0; font-size: 12.5px; }
+:root[data-palette] .ls-sc + .ls-sc { border-top: 1px solid var(--tr); }
+:root[data-palette] .ls-sc-w { font: 800 10px/1 Archivo, system-ui, sans-serif; color: var(--mu); text-align: center; }
+:root[data-palette] .ls-sc-n {
+  color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-palette] .ls-sc-r { text-align: right; font-size: 11.5px; color: var(--mu); }
+:root[data-palette] .ls-sc.won .ls-sc-r { color: var(--pos); font-weight: 700; }
+:root[data-palette] .ls-sc.lost .ls-sc-r { color: var(--neg); font-weight: 700; }
+
+/* The reader's own row, in the one colour this app reserves for identity. */
+:root[data-palette] .ls-odd.lg-mine, :root[data-palette] .ls-tr.lg-mine {
+  background: rgba(var(--acRGB), .09); margin: 0 -14px; padding-left: 14px; padding-right: 14px; }
+
+@media (max-width: 380px) {
+  :root[data-palette] .ls-odd { grid-template-columns: 16px auto 1fr 38px 34px; gap: 4px; font-size: 12px; }
+  :root[data-palette] .ls-odd.ls-cb { grid-template-columns: 16px auto 1fr 38px; }
+  :root[data-palette] .ls-so { grid-template-columns: 16px auto 1fr repeat(2, 34px); gap: 5px; }
+  :root[data-palette] .ls-sw { grid-template-columns: 38px 1fr 44px 44px; gap: 5px; }
+}
+
+/* 🚨 THE LEVEL-1 BAR CLIPS SILENTLY, AND THREE TABS BROUGHT IT INTO RANGE.
+   `.ai-sub button` is `flex: 1; white-space: nowrap; overflow: hidden`, so a
+   label wider than its share is simply cut off with nothing on screen saying
+   so — styles.css already records that happening once. Two tabs never came
+   close; three at 320px leave 93px each, and "📊 This Season" measured over
+   it. The label got shorter (league.js) AND the type tightens on a narrow
+   screen, because the label alone only holds until the next word is added —
+   the v32 lesson about fixing the squeeze rather than its spelling.
+   ⚠️ Scoped to `#lg-sub`: `#lg-sub2` is the same `.ai-sub` class carrying the
+   five history sub-tabs, which have their own measured sizing. */
+/* 🚨 BOTH TAB ROWS GOT BIGGER TYPE WITHOUT GETTING TALLER (v53, owner: "these
+   fonts should be larger. Looks like there's space to make them bigger
+   without shifting anything else lower").
+   ⚠️ **The height genuinely does not move, and that is measured, not hoped.**
+   `.ai-sub button` is `min-height: 38px` with `line-height: 1`, so the box is
+   38px while the text only needs padding + font — 8+15 = 31px on level 1 and
+   11+13 = 35px on level 2. Both stay under 38, so every size below leaves the
+   row at exactly 47px. Push past ~19px and the text starts driving the height
+   instead, and everything below it moves.
+   🚨 **THE WIDTH IS THE REAL LIMIT, AND IT CLIPS IN SILENCE** — `.ai-sub
+   button` is `white-space: nowrap; overflow: hidden`, so a label too wide for
+   its share is simply cut off with nothing on screen saying so. It has now
+   caught this app three times (v218's "Cum Bowl", v39's "This Season", and
+   below). Measured by comparing every button's `scrollWidth` to its
+   `clientWidth` across nine widths, which is the only thing that can see it.
+   🚨 **`flex: 1 1 auto` REPLACES `flex: 1`, AND IT IS A BUG FIX, NOT A
+   TUNING.** Equal thirds/fifths gave "You" (three letters) exactly as much
+   room as a two-word label — so the bar was starving its longest label to
+   subsidise its shortest, and **"Cum Bowl" was ALREADY being clipped at 320
+   and 360px**, on sizing measured only at 390. Content-width plus an equal
+   share of the leftover fixes that and buys the headroom this version spends:
+   at 320px the ceiling goes 9px → 12px on level 2. v88 relies on that same
+   rule for Trophy Case, Record Book and League Lore.
+   ⚠️ **Sized against the FALLBACK font, not Archivo.** Measured both: real
+   Archivo is narrower, so its ceilings are 2-4px higher. A phone that cannot
+   reach Google Fonts renders the fallback — so the fallback is the number
+   that must fit, and every size here clears it by at least 1.5px. Sizing to
+   Archivo would clip on exactly the offline first-load this app is built to
+   survive. */
+:root[data-palette] .lg-body .ai-sub button { flex: 1 1 auto; }
+:root[data-palette] #lg-sub button  { font-size: 15px; }
+:root[data-palette] #lg-sub2 button { font-size: 13px; }
+@media (max-width: 360px) {
+  :root[data-palette] #lg-sub button  { font-size: 13px; letter-spacing: -.01em; padding-left: 1px; padding-right: 1px; }
+  :root[data-palette] #lg-sub2 button { font-size: 11px; letter-spacing: -.015em; }
+}
+@media (min-width: 700px) {
+  :root[data-palette] #lg-sub button  { font-size: 17px; }
+  :root[data-palette] #lg-sub2 button { font-size: 14px; }   /* 15px tips the border past min-height and the row grows 1px */
+}
+
+/* The freshness line: which of the three sources you are looking at (v42). */
+:root[data-palette] .ls-fresh {
+  margin: 8px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--mu); }
+
+/* 🚨 A DOUBLE TAP ON A TAB ZOOMED THE PAGE IN (v52, owner: "if I double click
+   the you tab it zooms in"). iOS Safari reads two quick taps in the same spot
+   as double-tap-to-zoom — and the tab bar is the one control in this app that
+   genuinely gets tapped in a rhythm, because switching views and switching
+   back is two taps on two buttons 90px apart, and changing your mind is two
+   taps on ONE. There is then no way back out except pinching, on a page whose
+   whole job is to be handed to someone who will not debug it.
+   ⚠️ `manipulation` is the accessible fix and `user-scalable=no` is NOT:
+   `manipulation` means "everything except double-tap zoom", so panning and
+   PINCH ZOOM both survive. Killing the viewport's scalability would fix the
+   symptom by taking zoom away from anyone who needs it to read.
+   ⚠️ Set on the shell AND on the controls, deliberately. A UA resolves
+   `touch-action` up the ancestor chain only as far as the nearest SCROLLING
+   ancestor, so the shell rule alone would stop working the first time a card
+   or a sheet becomes scrollable — which `.lg-sheet` already is.
+   ⚠️ The Lab has had this since v1 (`power.css`, the same comment); the
+   members' app never got it. Fixing only the page someone pointed at while
+   the identical fault sits one file over is the v3 lesson, so this was
+   checked in both rather than assumed. */
+.lg-body { touch-action: manipulation; }
+.lg-body button, .lg-body a, .lg-body summary, .lg-body label,
+.lg-body input, .lg-body select, .lg-body textarea { touch-action: manipulation; }
+
+/* ══ 🏅 ALL-TIME STANDINGS (v61) ════════════════════════════════════════════
+   Mirrors `.fh-po` exactly — name and record on one line, the context on a
+   full-width second. That is the v39/v52 shape and it is not a style choice:
+   the numeric columns have floors and the name is the only thing left to
+   squeeze, so five columns on a phone truncate the name instead. The reader's
+   own row bleeds to the card edge the same way `.fh-po.you` does. */
+.fh-as { padding: 7px 0; }
+.fh-as + .fh-as { box-shadow: inset 0 1px 0 var(--l07); }
+.fh-as.you { background: rgba(var(--acRGB), .09); margin: 0 -14px; padding: 7px 14px; border-radius: var(--r1); }
+.fh-as-top { display: grid; grid-template-columns: 22px 1fr auto; gap: 9px; align-items: center; }
+.fh-as-r { font: 800 11px/1 Archivo, system-ui, sans-serif; color: var(--mu2); font-variant-numeric: tabular-nums; }
+.fh-as-n { font-size: 12.5px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-as-w { font-size: 13px; font-weight: 800; color: var(--gy); }
+.fh-as-s { margin-top: 4px; padding-left: 31px; font: 700 9.5px/1.6 Archivo, system-ui, sans-serif; color: var(--mu2); }
+.fh-as-s b { color: var(--gy); font-weight: 800; }
+
+/* ══ 🎲 THE GROUP PARLAY (v69) ══════════════════════════════════════════════
+   Twelve legs on one ticket, so every row is the `.fh-as`/`.fh-po` two-line
+   shape rather than columns: the pick is free text off a betting slip
+   ("Eagles -3.5 vs the Cowboys"), and a name, a result and a variable-length
+   sentence cannot share one line on a phone without the name being the thing
+   that gets squeezed. That is the v39/v52 finding, applied before it bites
+   rather than after.
+   🚨 THE RESULT IS A WORD BEFORE IT IS A COLOUR. `HIT`/`MISS`/`PUSH`/`OPEN`
+   carry the meaning on their own; --pos/--neg only reinforce it. Colour-only
+   status is unreadable to a chunk of the league and invisible to every
+   assertion in this repo.
+   ⚠️ And semantic colour is CORRECT here, unlike the Cum Bowl's points column
+   (v67): a leg that lands is good news and a leg that misses is bad news,
+   which is exactly the test v189's rule sets. */
+.lp-hero { margin-top: 14px; }
+.lp-k { font: 800 9.5px/1 Archivo, system-ui, sans-serif; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--ac7); }
+.lp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.lp-price b { display: block; font: 900 30px/1 Archivo, system-ui, sans-serif;
+  letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lp-price i { display: block; margin-top: 4px; font: 700 10px/1 Archivo, system-ui, sans-serif;
+  font-style: normal; text-transform: uppercase; letter-spacing: .08em; color: var(--gy); }
+/* A pill, so the status reads at a glance from the top of the page. */
+.lp-stat { flex: none; padding: 6px 11px; border-radius: 999px;
+  font: 900 11px/1 Archivo, system-ui, sans-serif; letter-spacing: .06em; white-space: nowrap; }
+.lp-verdict { margin: 12px 0 0; font-size: 13px; line-height: 1.55; color: var(--gy); }
+.lp-verdict b { color: var(--ink); }
+.lp-pay { margin: 7px 0 0; font: 600 11.5px/1.5 Archivo, system-ui, sans-serif; color: var(--gy); }
+.lp-pay b { color: var(--gy); font-weight: 800; }
+
+/* ── the legs ────────────────────────────────────────────────────────────── */
+.lp-legs { margin-top: 10px; }
+.lp-leg { padding: 8px 0; }
+.lp-leg + .lp-leg { box-shadow: inset 0 1px 0 var(--l07); }
+/* The reader's own leg bleeds to the card edge, the same way `.fh-as.you` and
+   `.fh-po.you` do — one highlight shape for "this row is you", everywhere. */
+.lp-leg.you { background: rgba(var(--acRGB), .09); margin: 0 -14px; padding: 8px 14px; border-radius: var(--r1); }
+.lp-leg-t { display: flex; align-items: center; gap: 9px; }
+.lp-leg-n { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 41px = the 32px crest plus its 9px gap, so the pick lines up under the name
+   it belongs to instead of under the logo. */
+.lp-leg-p { margin-top: 3px; padding-left: 41px; font: 600 11.5px/1.45 Archivo, system-ui, sans-serif; color: var(--gy); }
+/* 🚨 `--gy`, NOT `--mu`, AND THE RENDER IS WHAT SAID SO. Measured on the page
+   at 11.5px: `--mu` is 3.81:1 on white and 3.5:1 on the reader's own tinted
+   row, both under the 4.5 small text needs — the exact tone v69 moved every
+   other muted string off, missed here because the four cards that use this
+   rule are a closed `<details>` (the collector) and a card that did not exist
+   yet. ⚠️ Fixed in the RULE rather than on the new card: three of the four
+   callers are pre-existing, and fixing the one you happen to be looking at
+   while the same fault sits alongside is the v3 lesson. The price is still
+   set apart by weight 800 and tabular figures, which is what v67 settled on
+   for the same problem. */
+.lp-leg-p b { margin-left: 6px; color: var(--gy); font-weight: 800; font-variant-numeric: tabular-nums; }
+.lp-r { flex: none; font: 900 9.5px/1 Archivo, system-ui, sans-serif; letter-spacing: .07em; }
+/* ⚠️ 9.5px, not the 8.5px this shipped at in the first cut. This app has a
+   9px type floor and the render sweep caught it on every one of the 40
+   view-contexts — a status word nobody can read is not a status. */
+.lp-tag { font: 900 9.5px/1 Archivo, system-ui, sans-serif; letter-spacing: .06em; }
+.lp-r-w { color: var(--pos); } .lp-r-l { color: var(--neg); }
+.lp-r-p, .lp-r-o { color: var(--gy); }
+/* The status pill inverts the same four, so it reads as a state rather than
+   as one more line of text. An accent fill takes --on-ac, never #fff. */
+.lp-stat.lp-r-w { background: var(--pos); color: var(--sf); }
+.lp-stat.lp-r-l { background: var(--neg); color: var(--sf); }
+.lp-stat.lp-r-o { background: var(--ac); color: var(--on-ac); }
+.lp-stat.lp-r-p { background: var(--gy); color: var(--sf); }
+
+/* 🚨 EVERY ONE OF THESE COLOURS WAS MEASURED OFF THE RENDER, AND FIVE OF THEM
+   FAILED THE FIRST CUT. A colour is invisible to every assertion in this repo
+   — the only thing that catches one is computing the contrast on the page
+   (the v67 rule). What it caught here, all on white: `--mu2` at 9.5px is
+   2.56:1, `--mu` at 9.5-11.5px is 3.81:1, and `--wm` at 9.5px is 4.2:1, all
+   under the 4.5 that small text needs. The muted tones went to `--gy` (6.6:1)
+   and the live pill went to the accent, which is the app's own fill pattern
+   and takes `--on-ac` rather than white.
+   ⚠️ HIT and MISS keep `--pos` and `--neg`, which both clear 4.5 — measured.
+   ⚠️ PUSH and OPEN now share a colour, and that is fine BECAUSE the word
+   carries the meaning: neither is good news or bad news, so a tint that said
+   otherwise would be the v189 semantic-colour fault. */
+
+/* ── who carries the ticket ──────────────────────────────────────────────── */
+.lp-ld { padding: 7px 0; }
+.lp-ld + .lp-ld { box-shadow: inset 0 1px 0 var(--l07); }
+.lp-ld.you { background: rgba(var(--acRGB), .09); margin: 0 -14px; padding: 7px 14px; border-radius: var(--r1); }
+/* 🚨 THE RANK COLUMN IS 26px, AND 22px CLIPPED A JOINT TWO-DIGIT RANK IN
+   SILENCE (v78). "=10" measures 25px against the old 22, so a three-way tie
+   anywhere in the bottom third — ordinary in a twelve-person league, and the
+   fixture produces one — cut the rank off with nothing on screen saying so.
+   Measured on the render; `overflow` is what a grid cell does by default and
+   no assertion can see it.
+   ⚠️ `.lp-ld-s` is padded to clear this column plus the gap, so the two move
+   together or the sub-line stops lining up under the name. */
+.lp-ld-t { display: grid; grid-template-columns: 26px 1fr auto; gap: 9px; align-items: center; }
+/* 🚨 `--gy`, NOT `--mu2`: MEASURED AT 2.56:1 ON WHITE AND 2.36:1 ON THE
+   READER'S OWN TINTED ROW (v78). v69 moved every piece of TEXT on this tab
+   off `--mu2` for exactly that measurement and this one was missed — it is
+   the rank, which is the column the card is sorted BY, and it was faintest on
+   the one row belonging to whoever is holding the phone (the v52 finding:
+   the row that looks broken is yours). It is 6.6:1 now. */
+.lp-ld-r { font: 800 11px/1 Archivo, system-ui, sans-serif; color: var(--gy); font-variant-numeric: tabular-nums; }
+.lp-ld-n { font-size: 12.5px; font-weight: 800; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-ld-w { font-size: 13px; font-weight: 800; color: var(--gy); font-variant-numeric: tabular-nums; }
+.lp-ld-s { margin-top: 4px; padding-left: 35px; font: 700 9.5px/1.6 Archivo, system-ui, sans-serif; color: var(--gy); }
+.lp-ld-s b { color: var(--gy); font-weight: 800; }
+
+/* ══ 🎯 PUTTING A LEG IN (v70) ══════════════════════════════════════════════
+   The one place in the members' app that takes input. Everything else here is
+   read-only, so these are the only fields the league ever meets — and they
+   are met on a phone, in a hurry, on a Thursday.
+   🚨 EVERY FIELD IS 16px AND THAT IS NOT A STYLE CHOICE. iOS Safari zooms the
+   whole page in when a text input under 16px takes focus and does not zoom
+   back out; the ? sheet's link field already carries this rule and it applies
+   to a textarea exactly as much as to an input.
+   ⚠️ The two buttons are `.lg-sheet-go` (the app's existing primary) and a
+   quieter `.lp-alt`, both over the 38px floor — "Change my pick" throws away
+   what you typed, so it does not get to look like the main action. */
+.lp-you { margin-top: 12px; }
+.lp-you > p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.55; color: var(--gy); }
+.lp-you > p b { color: var(--ink); }
+.lp-lab {
+  display: block; margin: 12px 0 5px; font: 800 9.5px/1 Archivo, system-ui, sans-serif;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--gy); }
+.lp-in, .lp-out {
+  display: block; width: 100%; box-sizing: border-box; padding: 10px 12px;
+  font: 600 16px/1.4 Archivo, system-ui, sans-serif; color: var(--ink);
+  background: var(--sf); border: 1px solid var(--tr2); border-radius: var(--r1);
+  min-height: 44px; -webkit-appearance: none; }
+.lp-in:focus, .lp-out:focus { outline: 2px solid var(--ac); outline-offset: 1px; }
+/* A price and a stake are short; a full-width field for four characters
+   invites a sentence into a box that has to parse as a number. */
+.lp-in-s { max-width: 140px; }
+.lp-out { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px;
+  color: var(--gy); resize: vertical; }
+/* ⚠️ The blob is the one field nobody reads, only copies — it stays 16px for
+   the zoom rule but wraps anywhere so a long line cannot widen the card. */
+.lp-blob { overflow-wrap: anywhere; }
+.lp-paste { resize: vertical; }
+.lp-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.lp-btns .lg-sheet-go { margin: 0; flex: 1 1 auto; }
+.lp-alt {
+  flex: 0 1 auto; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--tr2); background: transparent; cursor: pointer;
+  font: 800 12.5px/1 Archivo, system-ui, sans-serif; color: var(--gy); }
+/* role="status" — empty until something happens, so it must not hold space. */
+.lp-say { margin: 8px 0 0; font: 700 11.5px/1.5 Archivo, system-ui, sans-serif; color: var(--gy); }
+.lp-say:empty { display: none; }
+.lp-note { margin: 10px 0 0; font: 500 11.5px/1.5 Archivo, system-ui, sans-serif; color: var(--gy); }
+.lp-note b { font-weight: 800; }
+/* Your own pick, once it is in: the bet reads as the headline and the price
+   sits beside it, the same shape as a leg on the ticket. */
+.lp-mine {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; margin: 0 0 4px; border-radius: var(--r1);
+  background: rgba(var(--acRGB), .09); }
+.lp-mine-p { font: 800 14px/1.35 Archivo, system-ui, sans-serif; color: var(--ink); }
+.lp-mine-o { flex: none; font: 800 14px/1 Archivo, system-ui, sans-serif; color: var(--gy);
+  font-variant-numeric: tabular-nums; }
+.lp-col > .lp-note:first-of-type { margin-top: 12px; }
+.lp-asm { margin-top: 16px; padding-top: 14px; box-shadow: inset 0 1px 0 var(--l07); }
+
+/* ══ 🏈 THE WEEK'S BOARD (v71) ══════════════════════════════════════════════
+   Every game, its three markets, two sides each — tapped, not typed.
+   🚨 SIX BUTTONS A GAME AND SIXTEEN GAMES IS ~96 TAP TARGETS, so the floor
+   matters more here than anywhere else in the app: `min-height: 44px` on
+   every one, two to a row, because a thumb on a moving train is the actual
+   use case. Two columns rather than three — three puts "Under 47.5 -110" at
+   about 95px on a 390px phone, which clips the price off the end of the very
+   thing being chosen. */
+.lp-board { margin-top: 14px; }
+.lp-gm { padding: 12px 0; }
+.lp-gm + .lp-gm { box-shadow: inset 0 1px 0 var(--l07); }
+.lp-gm-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.lp-gm-h b { font: 800 13px/1.2 Archivo, system-ui, sans-serif; color: var(--ink); }
+.lp-gm-h i { flex: none; font: 700 10px/1 Archivo, system-ui, sans-serif;
+  font-style: normal; color: var(--gy); }
+.lp-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+/* ⚠️ `minmax(0, 1fr)`, never a bare `1fr` — a bare one floors at the content's
+   min-width, which is how a grid silently overflows its card (the v64 rule). */
+.lp-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-height: 44px; padding: 6px 10px; cursor: pointer; text-align: left;
+  border: 1px solid var(--tr2); border-radius: var(--r1); background: var(--sf); }
+.lp-opt-l { font: 800 12.5px/1.2 Archivo, system-ui, sans-serif; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-opt-o { flex: none; font: 700 11.5px/1 Archivo, system-ui, sans-serif; color: var(--gy);
+  font-variant-numeric: tabular-nums; }
+/* The chosen line takes the app's accent fill, and an accent fill takes
+   --on-ac, never #fff (white on this gold measures ~1.9:1). */
+.lp-opt.on { background: var(--grad); border-color: transparent; }
+.lp-opt.on .lp-opt-l, .lp-opt.on .lp-opt-o { color: var(--on-ac); }
+/* The prop fallback: a real summary row, over the 38px floor, because the
+   existing "How the model ranks" summary shipped at 21px for versions. */
+.lp-prop { margin-top: 14px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--l07); }
+.lp-prop > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 40px; cursor: pointer; list-style: none;
+  font: 800 12.5px/1.2 Archivo, system-ui, sans-serif; color: var(--gy); }
+.lp-prop > summary::-webkit-details-marker { display: none; }
+.lp-prop > summary i { font-style: normal; color: var(--mu2); }
+.lp-prop[open] > summary i { transform: rotate(180deg); }
+
+/* The bet slip: the chosen line, pinned, with the only button that commits it.
+   ⚠️ z-index 30 — above the page, below the ? sheet's 60, so the sheet still
+   covers everything when it opens. And `env(safe-area-inset-bottom)` because
+   an iPhone's home indicator sits exactly where this bar does. */
+.lp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: var(--sf); border-top: 1px solid var(--tr);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, .07); }
+.lp-bar-in { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto; }
+.lp-bar-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lp-bar-t b { font: 800 13px/1.25 Archivo, system-ui, sans-serif; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-bar-t span { font: 700 11.5px/1 Archivo, system-ui, sans-serif; color: var(--gy);
+  font-variant-numeric: tabular-nums; }
+.lp-bar .lg-sheet-go { flex: 0 0 auto; margin: 0; min-width: 96px; }
+.lp-bar-pad { height: 84px; }
+
+/* 🚨 AT 320px THE PRICE AND THE LABEL CANNOT SHARE A LINE, and the measurement
+   is what said so: "Under 47.5" beside "-110" in a ~127px button clipped on
+   five of the ten totals — silently, with `text-overflow: ellipsis`, on the
+   one control the whole feature exists to tap. Stacked, the label has the
+   full width and the button grows 44px → 48px, which is still one thumb.
+   The v39/v52 fix (move the second value to its own line rather than squeeze
+   the first) applied to a button instead of a row. */
+@media (max-width: 360px) {
+  .lp-opt { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
+  .lp-opt-o { font-size: 11px; }
+}
+.lg-link-row { padding: 14px 0; border-bottom: 1px solid #ccc8bb; }
+#lg-owner-links label { display: block; margin: 12px 0; }
+#lg-owner-links select, #lg-owner-links button { min-height: 44px; margin: 4px 8px 4px 0; max-width: 100%; }
+#lg-owner-links input, #lg-owner-links textarea { box-sizing: border-box; max-width: 100%; width: 100%; }
+#lg-owner-links details { margin-top: 16px; }
+#lg-owner-links summary { cursor: pointer; padding: 10px 0; }
+#lg-owner-links button:disabled { opacity: .5; cursor: default; }
+
+/* v136: shared navigation rhythm. Preserve every hidden-state rule above. */
+:root[data-palette] .lg-main > .ai-sub { margin-top: 4px; padding-bottom: 3px; gap: 2px; }
+:root[data-palette] #lg-sub button,
+:root[data-palette] #lg-sub2 button {
+  min-height: 44px; min-width: min-content; padding: 5px 3px; line-height: 1.2;
+  white-space: normal; overflow: visible; border-radius: 8px;
+}
+:root[data-palette] #lg-sub button { font-size: 13px; }
+:root[data-palette] #lg-sub2 button { font-size: 12px; }
+:root[data-palette] .lg-jump .chip:focus-visible {
+  outline: 2px solid var(--ink); outline-offset: 1px;
+}
+:root[data-palette] .lg-jump.lg-jump-years { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 700px) {
+  :root[data-palette] .lg-jump { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :root[data-palette] .lg-jump.lg-jump-years { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  :root[data-palette] #lg-sub button { font-size: 15px; }
+  :root[data-palette] #lg-sub2 button { font-size: 13px; }
+}
+@media (max-width: 360px) {
+  :root[data-palette] #lg-sub button { font-size: 12px; padding-inline: 1px; }
+  :root[data-palette] #lg-sub2 button { font-size: 11px; padding-inline: 1px; }
+}
+
+/* ── fine print, folded (v142) ───────────────────────────────────────────
+   One quiet line under a card instead of a paragraph. The chevron is --gy,
+   not --mu2: it is the only "this opens" cue (the v73 contrast note). */
+:root[data-palette] .lg-fine { margin-top: 6px; }
+:root[data-palette] .lg-fine > summary {
+  display: flex; align-items: center; gap: 6px; min-height: 40px;
+  font: 700 11.5px/1.2 Archivo, system-ui, sans-serif; letter-spacing: .02em;
+  color: var(--gy); cursor: pointer; list-style: none; }
+:root[data-palette] .lg-fine > summary::-webkit-details-marker { display: none; }
+:root[data-palette] .lg-fine > summary i { font-style: normal; color: var(--gy); transition: transform .15s; }
+:root[data-palette] .lg-fine[open] > summary i { transform: rotate(180deg); }
+:root[data-palette] .lg-fine > .ffp-cap:first-of-type { margin-top: 0; }
+:root[data-palette] .lg-fine > .ffp-cap:last-child { margin-bottom: 8px; }
