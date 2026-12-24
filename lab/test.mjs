@@ -1,6 +1,8 @@
 /* Opens a lab build in Chromium and uses it the way Jack would. Fails on any
    page error, any request that is not one of the build's own files, anything
-   wider than the screen, and any tab that shows an error or an empty state.
+   wider than the screen, any lab button with cut-off words, any tab that shows
+   an error or an empty state, and a header that wraps where the live one does
+   not. The live app is only measured: every request it makes is blocked.
 
      node lab/test.mjs                              lab/dist
      node lab/test.mjs <build folder> [...]         other builds
@@ -41,7 +43,8 @@ function faults(allowed) {
   const root = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
   if (root > wide) out.push(`page is ${root}px wide on a ${wide}px screen`);
   const clipped = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true; return false; };
-  for (const el of document.querySelectorAll('header *, #lg-pick *, #lg-app *, #lg-sheet *')) {
+  for (const el of document.querySelectorAll('.lab-box button')) if (el.offsetWidth && el.scrollWidth > el.clientWidth + 1) out.push(`the lab button "${el.textContent.trim()}" is cut off`);
+  for (const el of document.querySelectorAll('header *, #lg-pick *, #lg-app *, #lg-sheet *, .pr-top *, #pr-rank *')) {
     const b = el.getBoundingClientRect();
     if (b.width && b.height && (b.right > wide + 1 || b.left < -1) && !clipped(el)) { out.push(`${el.tagName.toLowerCase()}.${el.className} runs from ${Math.round(b.left)} to ${Math.round(b.right)}`); break; }
   }
@@ -49,15 +52,26 @@ function faults(allowed) {
     const text = el.textContent.trim().replace(/\s+/g, ' ');
     if (text && !allowed.some((a) => text.startsWith(a))) out.push('says: ' + text.slice(0, 120));
   }
-  if (/undefined|NaN|\[object/.test(document.querySelector('#lg-body').innerText)) out.push('prints a missing value');
+  if (/undefined|NaN|\[object/.test((document.querySelector('#lg-body') || document.body).innerText)) out.push('prints a missing value');
   return out;
 }
 /* Week 16 is past the regular season, so the real app says this too. */
 const EXPECTED = ['The regular season is over.'];
 
+/* The live page with the lab's font in place of Google's, and nothing else let through. */
+async function headerHeight(context, from, file, header, dir) {
+  const page = await context.newPage();
+  await page.route((u) => u.origin !== from, (r) => (dir && /fonts\.googleapis/.test(r.request().url())
+    ? r.fulfill({ contentType: 'text/css', body: fs.readFileSync(path.join(dir, 'lab-font.css'), 'utf8') }) : r.abort()));
+  await page.goto(`${from}/${file}`, { waitUntil: 'load' }); await page.evaluate(() => document.fonts.ready);
+  const height = await page.locator(header).first().evaluate((h) => Math.round(h.getBoundingClientRect().height));
+  await page.close(); return height;
+}
+
 const { chromium } = await playwright();
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 let checks = 0; const failures = [];
+const liveServer = await serve(path.dirname(LAB)), liveOrigin = `http://127.0.0.1:${liveServer.address().port}`;
 
 async function run(dir, [width, height], framed) {
   const name = `${path.basename(path.dirname(dir))}/${path.basename(dir)} ${width}x${height}${framed ? ' in a sandboxed frame' : ''}`;
@@ -157,11 +171,16 @@ async function run(dir, [width, height], framed) {
     else ok('storage', await app.evaluate(() => { const f = document.createElement('iframe'); document.body.append(f); const keys = Object.keys(f.contentWindow.localStorage); f.remove(); return keys.length > 0 && keys.every((k) => k.startsWith('lab:')); }), 'something was saved outside lab:');
 
     /* The commissioner's own page, reached from the footer and from Rankings. */
-    if (width === 390) {
+    if (!framed) {
       await page.goto(`${origin}/power.html`, { waitUntil: 'load' });
-      await page.locator('#pr-rank .pr-row').nth(11).waitFor({ timeout: 8000 }); checks++;
-      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok('power.html', wide <= 0, `${wide}px too wide`);
-      if (shotsAt) await page.screenshot({ path: path.join(shotsAt, `${width}${framed ? '-framed' : ''}`, `${String(++n).padStart(2, '0')}-power.png`) });
+      await page.locator('#pr-rank .pr-row').nth(11).waitFor({ timeout: 8000 });
+      (await page.evaluate(faults, EXPECTED)).forEach((f) => problem('power.html', f)); checks++;
+      ok('power.html', await page.locator('.lab-tag').evaluate((t) => /^LAB · v\d+$/.test(t.innerText)), 'the LAB tag is missing or in capitals');
+      if (shotsAt) await page.screenshot({ path: path.join(shotsAt, String(width), `${String(++n).padStart(2, '0')}-power.png`) });
+      for (const [file, header] of [['index.html', 'header'], ['power.html', '.pr-top']]) {
+        const [lab, now] = [await headerHeight(context, origin, file, header), await headerHeight(context, liveOrigin, file, header, dir)];
+        ok(file, lab - now <= 6, `the header is ${lab}px high, the live one is ${now}px`);
+      }
     }
     noise.splice(0).forEach((f) => problem('at the end', f));
   } catch (e) {
@@ -177,6 +196,6 @@ for (const dir of builds) {
   await run(dir, [390, 844], true);
   console.log(`${dir}: ${checks - was} checks, ${failures.length - before} failed`);
 }
-await browser.close();
+await browser.close(); liveServer.close();
 failures.forEach((f) => console.log('FAIL ' + f));
 process.exit(failures.length ? 1 : 0);
